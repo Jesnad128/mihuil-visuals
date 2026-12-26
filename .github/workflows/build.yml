@@ -14,7 +14,9 @@ jobs:
           JAR=$(find . "$HOME/.gradle/caches/fabric-loom" -name '*.jar' -path '*1.21.4*' | grep -i merged | grep -v -e sources -e intermediary | head -1)
           echo "JAR=$JAR"
           p=net.minecraft.client
-          for c in $p.render.entity.EndCrystalEntityRenderer $p.render.entity.ItemEntityRenderer $p.gui.screen.SplashOverlay $p.render.BackgroundRenderer $p.render.GameRenderer $p.render.item.HeldItemRenderer $p.world.ClientWorld net.minecraft.entity.LivingEntity net.minecraft.text.TextVisitFactory $p.render.OverlayTexture; do
-            echo "=== $c"
-            javap -p -c -s -cp "$JAR" $c | grep -E '^  [a-zA-Z].*;$|descriptor:|invoke' | grep -A40 -E 'render|getSky|applyFog|getFov|getBasicProjection|renderFirstPersonItem|handleStatus|visitFormatted|OverlayTexture|texture|progress' | head -90
+          for c in $p.render.BackgroundRenderer $p.render.GameRenderer $p.render.item.HeldItemRenderer $p.world.ClientWorld; do
+            javap -p -s -cp "$JAR" $c | grep -A1 -E ' (applyFog|getBasicProjectionMatrix|renderFirstPersonItem|getSkyColor)\(' | sed 's/^/SIG /'
+          done
+          for c in net.minecraft.client.render.entity.state.EntityRenderState net.minecraft.client.render.entity.state.ItemEntityRenderState net.minecraft.client.render.entity.state.ItemStackEntityRenderState net.minecraft.client.render.entity.state.EndCrystalEntityRenderState; do
+            javap -p -cp "$JAR" $c | sed 's/^/SIG /'
           done
