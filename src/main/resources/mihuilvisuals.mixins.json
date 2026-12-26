@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "mihuil.visuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["GameRendererAccessor", "OverlayTextureAccessor", "GameRendererMixin", "HeldItemRendererMixin",
+             "BackgroundRendererMixin", "ClientWorldMixin", "LivingEntityMixin", "TextVisitFactoryMixin"],
+  "injectors": { "defaultRequire": 0 }
+}
