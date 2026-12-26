@@ -1,7 +1,7 @@
-name: Build mod
-on: [push, workflow_dispatch]
+name: Probe
+on: { push: { branches: [probe] } }
 jobs:
-  build:
+  probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -10,9 +10,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.12' }
       - run: gradle build --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mihuil-visuals
-          path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+      - run: |
+          JAR=$(find . "$HOME/.gradle/caches/fabric-loom" -name '*.jar' -path '*1.21.4*' | grep -i merged | grep -v -e sources -e intermediary | head -1)
+          echo "JAR=$JAR"
+          p=net.minecraft.client
+          for c in $p.render.entity.EndCrystalEntityRenderer $p.render.entity.ItemEntityRenderer $p.gui.screen.SplashOverlay $p.render.BackgroundRenderer $p.render.GameRenderer $p.render.item.HeldItemRenderer $p.world.ClientWorld net.minecraft.entity.LivingEntity net.minecraft.text.TextVisitFactory $p.render.OverlayTexture; do
+            echo "=== $c"
+            javap -p -c -s -cp "$JAR" $c | grep -E '^  [a-zA-Z].*;$|descriptor:|invoke' | grep -A40 -E 'render|getSky|applyFog|getFov|getBasicProjection|renderFirstPersonItem|handleStatus|visitFormatted|OverlayTexture|texture|progress' | head -90
+          done
