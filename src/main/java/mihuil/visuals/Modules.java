@@ -29,7 +29,14 @@ final class Modules {
             color(2), mode("Кого", "Targets", 0, "Игроки", "Все существа"));
     static final Module DOG = add(VISUAL, "dog", "Питомец-пёс", "Dog", num("Дистанция", "Distance", 2, 1, 4, 0.5));
 
+    static final Module CRYSTALS = add(VISUAL, "crystals", "Свои кристаллы", "Custom Crystals",
+            num("Размер", "Size", 0.7, 0.3, 1.5, 0.05), num("Вращение", "Spin", 1, 0, 5, 0.25));
+
     // World
+    static final Module CRYSTAL_COLOR = add(WORLD, "crystalcolor", "Цвет кристаллов", "CrystalColor", color(10));
+    static final Module PHYSICS = add(WORLD, "itemphysics", "Физика предметов", "Item Physics");
+    static final Module WAVE = add(WORLD, "wave", "Волна", "WaveEffect",
+            color(7), num("Радиус", "Radius", 4, 2, 10, 0.5), num("Пауза, сек", "Delay, s", 3, 1, 10, 0.5));
     static final Module BAD_TRIP = add(WORLD, "badtrip", "Трип", "Bad Trip",
             num("Сила", "Strength", 0.12, 0.05, 0.3, 0.01), num("Скорость", "Speed", 1, 0.2, 3, 0.1));
     static final Module BLOCK = add(WORLD, "block", "Подсветка блока", "Block Highlight",
@@ -68,15 +75,22 @@ final class Modules {
             mode("Звук", "Sound", 1, SOUNDS), num("Тон", "Pitch", 1, 0.5, 2, 0.1), num("Громкость", "Volume", 0.8, 0.1, 1, 0.1));
 
     // Client
-    static final Module WATERMARK = add(CLIENT, "watermark", "Водяной знак", "Watermark");
-    static final Module INFO = add(CLIENT, "info", "FPS и координаты", "Interface");
-    static final Module KEYS = add(CLIENT, "keys", "Клавиши", "Keystrokes");
+    static final Module INFO = add(CLIENT, "info", "Интерфейс", "Interface",
+            mode("Водяной знак", "Watermark", 0, "Да", "Нет"), mode("FPS и XYZ", "FPS and XYZ", 0, "Да", "Нет"),
+            mode("Клавиши", "Keystrokes", 0, "Да", "Нет"));
     static final Module THEME = add(CLIENT, "theme", "Тема", "Theme", color(9));
     static final Module GUI_SOUNDS = add(CLIENT, "guisounds", "Звуки меню", "GuiSounds");
     static final Module LANGUAGE = add(CLIENT, "lang", "Язык", "Language", mode("Язык", "Language", 0, "Русский", "English"));
     static final Module NAME = add(CLIENT, "name", "Скрыть ник", "Name Protect",
             mode("Замена", "Replace", 0, "Mihuil", "Player", "Hidden"));
     static final Module CONFIG = add(CLIENT, "config", "Конфиги", "Config Manager", mode("Профиль", "Profile", 0, "1", "2", "3"));
+
+    static final Module LOADING = add(CLIENT, "loading", "Экран загрузки", "Custom loading screen", color(0));
+    static final Module FRIENDS = add(CLIENT, "friends", "Друзья", "Friends Manager", color(6));
+    static final Module GLOBALS = add(CLIENT, "globals", "Общие", "Globals",
+            num("Размер HUD", "HUD size", 1, 0.7, 1.5, 0.05), num("Фон HUD", "HUD background", 0.65, 0.2, 1, 0.05),
+            num("Частицы x", "Particles x", 1, 0.25, 2, 0.25));
+    static final Module GLASS = add(CLIENT, "glass", "Жидкое стекло", "LiquidGlass");
 
     private static Module add(Module.Category c, String id, String ru, String en, Setting... s) {
         Module m = new Module(c, id, ru, en, s);

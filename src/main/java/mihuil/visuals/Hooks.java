@@ -25,4 +25,14 @@ public final class Hooks {
         if (me.length() < 3 || !text.contains(me)) return text;
         return text.replace(me, Modules.NAME.get("Замена").display());
     }
+
+    public static boolean crystals() { return Modules.CRYSTALS.on; }
+    public static float crystalSize() { return (float) Modules.CRYSTALS.num("Размер"); }
+    public static float crystalSpin() { return (float) Modules.CRYSTALS.num("Вращение"); }
+    public static int crystalColor() { return Modules.CRYSTAL_COLOR.on ? Modules.CRYSTAL_COLOR.color() : -1; }
+
+    public static boolean itemPhysics() { return Modules.PHYSICS.on; }
+
+    public static boolean loading() { return Modules.LOADING.on; }
+    public static int loadingColor() { return Modules.LOADING.color(); }
 }

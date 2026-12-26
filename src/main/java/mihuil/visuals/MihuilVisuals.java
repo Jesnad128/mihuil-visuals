@@ -23,11 +23,15 @@ public class MihuilVisuals implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        Modules.WATERMARK.on = Modules.INFO.on = Modules.KEYS.on = Modules.GUI_SOUNDS.on = true;
+        Modules.INFO.on = Modules.GUI_SOUNDS.on = Modules.LOADING.on = Modules.FRIENDS.on = true;
         Config.load(0);
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mihuilvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.mihuilvisuals"));
+        KeyBinding friend = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.mihuilvisuals.friend", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, "category.mihuilvisuals"));
+        Friends.load();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (friend.wasPressed()) Friends.toggle(client);
             while (menu.wasPressed()) client.setScreen(new MenuScreen());
             Effects.tick(client);
             hitColor(client);

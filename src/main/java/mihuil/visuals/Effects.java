@@ -33,6 +33,7 @@ public final class Effects {
 
     static final List<Floating> NUMBERS = new ArrayList<>();
     static final List<Bubble> BUBBLES = new ArrayList<>();
+    static final List<Bubble> WAVES = new ArrayList<>();
     static long ticks;
 
     private static final Random RND = new Random();
@@ -73,6 +74,7 @@ public final class Effects {
             gaveVision = false;
             NUMBERS.clear();
             BUBBLES.clear();
+            WAVES.clear();
         }
         if (mc.world == null || mc.player == null || mc.isPaused()) return;
         ticks++;
@@ -96,6 +98,9 @@ public final class Effects {
         }
         NUMBERS.removeIf(n -> ticks - n.born() > Modules.DAMAGE.num("Время"));
         BUBBLES.removeIf(b -> ticks - b.born() > Modules.HIT_BUBBLES.num("Время"));
+
+        if (Modules.WAVE.on && ticks % (long) (Modules.WAVE.num("Пауза, сек") * 20) == 0) WAVES.add(new Bubble(player.getPos(), ticks));
+        WAVES.removeIf(x -> ticks - x.born() > 30);
 
         if (Modules.AMBIENT.on) burst(Modules.AMBIENT, player.getPos().add(0, 1.5, 0), 6);
         if (Modules.TRAIL.on && player.getVelocity().horizontalLengthSquared() > 0.002) burst(Modules.TRAIL, player.getPos().add(0, 0.2, 0), 0.2);
@@ -176,7 +181,7 @@ public final class Effects {
             default -> new DustParticleEffect(Palette.rgb(m.get("Цвет").index()), 1.2f);
         };
         double speed = m.num("Скорость");
-        for (int i = 0; i < m.num("Количество"); i++) {
+        for (int i = 0; i < m.num("Количество") * Modules.GLOBALS.num("Частицы x"); i++) {
             mc.particleManager.addParticle(effect,
                     at.x + (RND.nextDouble() - 0.5) * spread * 2, at.y + (RND.nextDouble() - 0.5) * spread * 2, at.z + (RND.nextDouble() - 0.5) * spread * 2,
                     (RND.nextDouble() - 0.5) * speed, (RND.nextDouble() - 0.5) * speed, (RND.nextDouble() - 0.5) * speed);
