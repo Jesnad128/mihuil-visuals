@@ -25,6 +25,7 @@ public class MihuilVisuals implements ClientModInitializer {
     public void onInitializeClient() {
         Modules.INFO.on = Modules.GUI_SOUNDS.on = Modules.LOADING.on = Modules.FRIENDS.on = true;
         Config.load(0);
+        Hud.load();
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mihuilvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.mihuilvisuals"));
         KeyBinding friend = KeyBindingHelper.registerKeyBinding(new KeyBinding(
