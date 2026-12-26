@@ -42,8 +42,8 @@ final class Hud {
     }
 
     static final Element WATERMARK = new Element("watermark", "Логотип", 0.008, 0.012);
-    static final Element FPS = new Element("fps", "FPS", 0.008, 0.075);
-    static final Element XYZ = new Element("xyz", "Координаты", 0.008, 0.125);
+    static final Element FPS = new Element("fps", "FPS", 0.008, 0.09);
+    static final Element XYZ = new Element("xyz", "Координаты", 0.008, 0.16);
     static final Element ISLAND = new Element("island", "Dynamic Island", 0.5, 0.012);
     static final Element KEYS = new Element("keys", "Клавиши", 0.01, 0.96);
     static final Element ARMOR = new Element("armor", "Броня", 0.98, 0.8);
@@ -79,7 +79,7 @@ final class Hud {
         List<Element> shown = new ArrayList<>();
         ctx.getMatrices().push();
         ctx.getMatrices().scale(scale, scale, 1);
-        if (info && Modules.INFO.get("Водяной знак").index() == 0) watermark(ctx, mc, place(WATERMARK, shown, width, height, logoWidth(mc), 20));
+        if (info && Modules.INFO.get("Водяной знак").index() == 0) watermark(ctx, mc, place(WATERMARK, shown, width, height, logoWidth(mc), 22));
         if (info && Modules.INFO.get("FPS и XYZ").index() == 0) {
             stat(ctx, mc, FPS, shown, width, height, "FPS", String.valueOf(mc.getCurrentFps()));
             stat(ctx, mc, XYZ, shown, width, height, "XYZ",
@@ -98,7 +98,7 @@ final class Hud {
         return shown;
     }
 
-    private static Element place(Element e, List<Element> shown, int width, int height, int w, int h) {
+    static Element place(Element e, List<Element> shown, int width, int height, int w, int h) {
         e.w = w;
         e.h = h;
         e.x = (int) Math.round(e.fx * Math.max(0, width - w));
@@ -117,7 +117,7 @@ final class Hud {
         int base = Palette.rgb(0);
         for (int i = 0; i < s.length(); i++) {
             double t = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 350.0 - i * 0.55);
-            out.append(bold(String.valueOf(s.charAt(i))).withColor(mix(base, 0xFFFFFF, t * 0.7)));
+            out.append(bold(String.valueOf(s.charAt(i))).withColor(mix(base, 0xFFFFFF, t * 0.35)));
         }
         return out;
     }
@@ -130,28 +130,32 @@ final class Hud {
         return out;
     }
 
-    private static int logoWidth(MinecraftClient mc) {
-        return 26 + mc.textRenderer.getWidth(bold("Mihuil ")) + mc.textRenderer.getWidth(bold("Visuals")) + 8;
+    static int logoWidth(MinecraftClient mc) {
+        return 36 + mc.textRenderer.getWidth(bold("Mihuil ")) + mc.textRenderer.getWidth(bold("Visuals")) + 30;
     }
 
-    private static void watermark(DrawContext ctx, MinecraftClient mc, Element e) {
+    static void watermark(DrawContext ctx, MinecraftClient mc, Element e) {
         int accent = Palette.rgb(0);
-        Ui.panel(ctx, e.x, e.y, e.w, e.h, 7, opacity());
-        Ui.rounded(ctx, e.x + 3, e.y + 3, 16, 14, 4, 0xFF000000 | accent);
-        ctx.fillGradient(e.x + 5, e.y + 4, e.x + 17, e.y + 16, 0x50FFFFFF, 0x00FFFFFF);
-        ctx.drawCenteredTextWithShadow(mc.textRenderer, bold("M"), e.x + 11, e.y + 6, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(mc.textRenderer, bold("Mihuil "), e.x + 24, e.y + 6, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(mc.textRenderer, shimmer("Visuals"), e.x + 24 + mc.textRenderer.getWidth(bold("Mihuil ")), e.y + 6, 0xFFFFFFFF);
-        ctx.fill(e.x + 8, e.y + e.h - 1, e.x + e.w - 8, e.y + e.h, 0xC0000000 | accent);
+        Ui.panel(ctx, e.x, e.y, e.w, e.h, 6, opacity());
+        Ui.cut(ctx, e.x + 4, e.y + 3, 18, 16, 3, 0xFF000000 | accent);
+        ctx.fillGradient(e.x + 7, e.y + 4, e.x + 19, e.y + 11, 0x60FFFFFF, 0x00FFFFFF);
+        ctx.drawCenteredTextWithShadow(mc.textRenderer, bold("M"), e.x + 13, e.y + 7, 0xFFFFFFFF);
+        ctx.fill(e.x + 28, e.y + 5, e.x + 29, e.y + e.h - 5, Ui.alpha(accent, 0.8));
+        ctx.drawTextWithShadow(mc.textRenderer, bold("Mihuil "), e.x + 36, e.y + 7, 0xFFFFFFFF);
+        ctx.drawTextWithShadow(mc.textRenderer, shimmer("Visuals"), e.x + 36 + mc.textRenderer.getWidth(bold("Mihuil ")), e.y + 7, 0xFFFFFFFF);
+        Ui.slashes(ctx, e.x + e.w - 24, e.y + 10, 8, Ui.alpha(accent, 0.35));
+        ctx.fillGradient(e.x + 14, e.y + e.h - 3, e.x + e.w - 14, e.y + e.h - 1, Ui.alpha(accent, 0), Ui.alpha(accent, 0.7));
     }
 
-    private static void stat(DrawContext ctx, MinecraftClient mc, Element element, List<Element> shown, int width, int height,
-                             String label, String value) {
-        int lw = mc.textRenderer.getWidth(label), vw = mc.textRenderer.getWidth(value);
-        Element e = place(element, shown, width, height, lw + vw + 20, 16);
-        Ui.panel(ctx, e.x, e.y, e.w, e.h, 6, opacity());
-        ctx.drawTextWithShadow(mc.textRenderer, label, e.x + 7, e.y + 4, 0xFF000000 | Palette.rgb(0));
-        ctx.drawTextWithShadow(mc.textRenderer, value, e.x + lw + 13, e.y + 4, TEXT);
+    static void stat(DrawContext ctx, MinecraftClient mc, Element element, List<Element> shown, int width, int height,
+                     String label, String value) {
+        int lw = mc.textRenderer.getWidth(bold(label)), vw = mc.textRenderer.getWidth(value);
+        Element e = place(element, shown, width, height, lw + vw + 38, 18);
+        int accent = 0xFF000000 | Palette.rgb(0);
+        Ui.panel(ctx, e.x, e.y, e.w, e.h, 5, opacity());
+        Ui.icon(ctx, label.equals("FPS") ? Ui.BARS : Ui.TARGET, e.x + 7, e.y + 4, accent);
+        ctx.drawTextWithShadow(mc.textRenderer, bold(label), e.x + 21, e.y + 5, accent);
+        ctx.drawTextWithShadow(mc.textRenderer, value, e.x + lw + 28, e.y + 5, TEXT);
     }
 
     private static void keys(DrawContext ctx, MinecraftClient mc, Element e) {
