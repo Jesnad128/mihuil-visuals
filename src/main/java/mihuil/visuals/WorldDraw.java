@@ -45,12 +45,24 @@ final class WorldDraw {
             for (Entity x : mc.world.getEntities()) {
                 if (x == mc.player || x.isInvisible() || !(x instanceof LivingEntity) || !all && !(x instanceof PlayerEntity)) continue;
                 Vec3d p = x.getLerpedPos(delta);
-                box(e, lines, x.getBoundingBox().offset(p.subtract(x.getPos())), Modules.HITBOX.color());
+                box(e, lines, x.getBoundingBox().offset(p.subtract(x.getPos())), Friends.is(x) ? Modules.FRIENDS.color() : Modules.HITBOX.color());
             }
         }
         for (Effects.Bubble b : Effects.BUBBLES) {
             double progress = (Effects.ticks - b.born() + delta) / Modules.HIT_BUBBLES.num("Время");
             circle(e, lines, b.pos(), Modules.HIT_BUBBLES.num("Размер") * Math.min(progress, 1), Modules.HIT_BUBBLES.color());
+        }
+        for (Effects.Bubble w : Effects.WAVES) {
+            double progress = Math.min(1, (Effects.ticks - w.born() + delta) / 30);
+            for (int i = 0; i < 3; i++) {
+                double p = progress - i * 0.08;
+                if (p <= 0) continue;
+                int c = Palette.argb(Modules.WAVE.get("Цвет").index(), (int) (255 * (1 - progress) * (1 - i * 0.3)));
+                circle(e, lines, w.pos().add(0, 0.05, 0), Modules.WAVE.num("Радиус") * p, c);
+            }
+        }
+        for (PlayerEntity p : mc.world.getPlayers()) {
+            if (p != mc.player && !p.isInvisible() && Friends.is(p)) circle(e, lines, p.getLerpedPos(delta).add(0, 0.05, 0), 0.6, Modules.FRIENDS.color());
         }
         if (Modules.CAPE.on && third) cape(ctx, e, delta, me);
         matrices.pop();

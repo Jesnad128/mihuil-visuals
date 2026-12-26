@@ -4,7 +4,7 @@ import java.awt.Color;
 
 final class Palette {
     static final String[] NAMES = {"Тема", "Радуга", "Белый", "Красный", "Оранжевый", "Жёлтый", "Зелёный", "Голубой", "Синий", "Фиолетовый", "Розовый", "Чёрный"};
-    private static final int[] RGB = {0, 0, 0xFFFFFF, 0xFF4D4D, 0xFF9A3C, 0xFFE14D, 0x4DFF88, 0x22D3EE, 0x4F6BFF, 0x8B5CF6, 0xFF6FC8, 0x101010};
+    private static final int[] RGB = {0, 0, 0xFFFFFF, 0xFF4D4D, 0xFF9A3C, 0xFFE14D, 0x4DFF88, 0x22D3EE, 0x4F6BFF, 0x8B3DFF, 0xFF6FC8, 0x101010};
 
     static int rgb(int index) {
         if (index == 0) {

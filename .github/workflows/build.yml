@@ -1,5 +1,6 @@
 name: Probe
 on: { push: { branches: [probe] } }
+permissions: { contents: write }
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -9,14 +10,11 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.12' }
-      - run: gradle build --no-daemon
+      - run: sudo apt-get update -qq && sudo apt-get install -qq -y xvfb libgl1-mesa-dri libopenal1 > /dev/null
       - run: |
-          JAR=$(find . "$HOME/.gradle/caches/fabric-loom" -name '*.jar' -path '*1.21.4*' | grep -i merged | grep -v -e sources -e intermediary | head -1)
-          echo "JAR=$JAR"
-          p=net.minecraft.client
-          for c in $p.render.BackgroundRenderer $p.render.GameRenderer $p.render.item.HeldItemRenderer $p.world.ClientWorld; do
-            javap -p -s -cp "$JAR" $c | grep -A1 -E ' (applyFog|getBasicProjectionMatrix|renderFirstPersonItem|getSkyColor)\(' | sed 's/^/SIG /'
-          done
-          for c in net.minecraft.client.render.entity.state.EntityRenderState net.minecraft.client.render.entity.state.ItemEntityRenderState net.minecraft.client.render.entity.state.ItemStackEntityRenderState net.minecraft.client.render.entity.state.EndCrystalEntityRenderState; do
-            javap -p -cp "$JAR" $c | sed 's/^/SIG /'
-          done
+          mkdir -p run && printf 'onboardAccessibility:false\\nguiScale:3\\n' > run/options.txt
+          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 420 gradle runClient --no-daemon > game.log 2>&1 || true
+          mkdir -p shots && cp run/screenshots/*.png shots/ 2>/dev/null || true
+          grep -nE 'Exception|ERROR|WARN.*(mixin|Mixin)|Mixin apply|mihuil' game.log | head -60 > shots/log.txt || true
+          git config user.name probe && git config user.email probe@users.noreply.github.com
+          git add -f shots && git commit -qm "screenshots" && git push -q origin HEAD:probe
