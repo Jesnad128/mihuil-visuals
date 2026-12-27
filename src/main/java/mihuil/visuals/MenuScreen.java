@@ -252,7 +252,7 @@ public class MenuScreen extends Screen {
     }
 
     private void sound(float pitch) {
-        if (Modules.GUI_SOUNDS.on) client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, pitch,
+        if (Modules.GUI_SOUNDS.on) client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK.value(), pitch,
                 (float) Modules.GUI_SOUNDS.num("Громкость")));
     }
 
