@@ -152,7 +152,7 @@ public class MenuScreen extends Screen {
         if (!query.isEmpty()) Ui.ring(ctx, sx, y, 128, 22, 7, 0, 2, accent);
         Text search = Ui.text(query.isEmpty() ? (en() ? "Search" : "Поиск") : query + "_");
         ctx.drawText(textRenderer, search, sx + 9, y + 7, query.isEmpty() ? MUTED : TEXT, false);
-        Ui.icon(ctx, "target", sx + 111, y + 6, 10, accent);
+        Ui.icon(ctx, "search", sx + 111, y + 6, 10, accent);
     }
 
     private void grid(DrawContext ctx, int mx, int my, int rgb, int accent) {
@@ -177,7 +177,7 @@ public class MenuScreen extends Screen {
         Ui.ring(ctx, x, y, CARD_W, CARD_H, 9, 0, 1, Ui.alpha(rgb, m.on || hover ? 0.55 : 0.18));
         Ui.icon(ctx, m.icon, x + 10, y + 11, 14, accent);
         fitted(ctx, Ui.bold(m.en), x + 33, y + 7, 90, TEXT);
-        if (Modules.CLICK_GUI.get("Описания").index() == 0) fitted(ctx, Ui.text(en() ? m.ru : m.about), x + 33, y + 21, 100, MUTED);
+        if (Modules.CLICK_GUI.get("Описания").index() == 0) description(ctx, en() ? m.ru : m.about, x + 33, y + 22);
 
         boolean toggle = !settingsOnly(m);
         if (toggle) {
@@ -208,6 +208,20 @@ public class MenuScreen extends Screen {
             ctx.getMatrices().scale(k, k, 1);
         }
         ctx.drawText(textRenderer, text, 0, 0, color, false);
+        ctx.getMatrices().pop();
+    }
+
+    /** Описание одним мелким размером; длинное обрезается. */
+    private void description(DrawContext ctx, String text, int x, int y) {
+        int room = (int) (138 / 0.82f);
+        if (textRenderer.getWidth(Ui.text(text)) > room) {
+            while (!text.isEmpty() && textRenderer.getWidth(Ui.text(text + "…")) > room) text = text.substring(0, text.length() - 1);
+            text = text.stripTrailing() + "…";
+        }
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale(0.82f, 0.82f, 1);
+        ctx.drawText(textRenderer, Ui.text(text), 0, 0, MUTED, false);
         ctx.getMatrices().pop();
     }
 

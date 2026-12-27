@@ -192,8 +192,10 @@ public final class Effects {
         if (Modules.FAKE.on && fake == null) {
             fake = new OtherClientPlayerEntity(mc.world, new GameProfile(UUID.randomUUID(), "MihuilBot"));
             fake.setId(-91002);
-            fake.copyPositionAndRotation(player);
-            fake.setHeadYaw(player.getHeadYaw());
+            Vec3d ahead = player.getPos().add(Vec3d.fromPolar(0, player.getYaw()).multiply(2.5));
+            fake.refreshPositionAndAngles(ahead.x, ahead.y, ahead.z, player.getYaw() + 180, 0);
+            fake.setHeadYaw(player.getYaw() + 180);
+            fake.setBodyYaw(player.getYaw() + 180);
             mc.world.addEntity(fake);
         } else if (!Modules.FAKE.on && fake != null) {
             mc.world.removeEntity(fake.getId(), Entity.RemovalReason.DISCARDED);

@@ -87,6 +87,7 @@ final class WorldDraw {
         for (Waypoints.Point p : Waypoints.here()) {
             Vec3d to = new Vec3d(p.x() + 0.5, p.y() + 1.6, p.z() + 0.5).subtract(cam);
             double distance = to.length();
+            if (distance < 4) continue; // вплотную подпись закрыла бы экран
             Vec3d at = distance > 12 ? to.multiply(12 / distance) : to; // дальние подписи держим рядом, чтобы читались
             String label = p.name() + "  " + (int) distance + " м";
             matrices.push();
