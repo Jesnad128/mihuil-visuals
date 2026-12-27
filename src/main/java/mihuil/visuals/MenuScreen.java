@@ -201,7 +201,7 @@ public class MenuScreen extends Screen {
             Ui.icon(ctx, "gear", x + CARD_W - 25, y + 6, 11, onGear ? 0xFFFFFFFF : accent);
             spot(x + CARD_W - 28, y + 2, 20, 17, () -> open = m);
             int tx = x + CARD_W - 32;
-            Ui.round(ctx, tx, y + 20, 24, 12, 6, m.on ? Ui.alpha(Ui.mix(rgb, 0x000000, 0.2), 1) : 0xFF2A2538);
+            Ui.round(ctx, tx, y + 20, 24, 12, 6, m.on ? Ui.alpha(Ui.mix(rgb, 0x000000, 0.2), 1) : Ui.alpha(Palette.shade(0.3), 1));
             Ui.round(ctx, tx + (m.on ? 14 : 2), y + 22, 8, 8, 4, m.on ? 0xFFFFFFFF : 0xFF8F89A8);
         } else {
             Ui.icon(ctx, "right", x + CARD_W - 20, y + 13, 10, accent);
@@ -277,6 +277,7 @@ public class MenuScreen extends Screen {
             int index = THEMES[i], sx = x + 90 + i * 33;
             if (index == current || in(mx, my, sx, y + 6, 24, 24)) Ui.round(ctx, sx - 2, y + 4, 28, 28, 14, 0xFFFFFFFF);
             Ui.round(ctx, sx, y + 6, 24, 24, 12, 0xFF000000 | Palette.rgb(index));
+            if (index == 11 && index != current) Ui.ring(ctx, sx, y + 6, 24, 24, 12, 0, 2, 0x80FFFFFF);
             spot(sx, y + 6, 24, 24, () -> {
                 Modules.THEME.get("Цвет").set(index);
                 Config.save();

@@ -30,7 +30,6 @@ public class MihuilVisuals implements ClientModInitializer {
         Waypoints.load();
         Nick.load();
         Features.register();
-        Shots.register();
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mihuilvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.mihuilvisuals"));
         KeyBinding friend = KeyBindingHelper.registerKeyBinding(new KeyBinding(
