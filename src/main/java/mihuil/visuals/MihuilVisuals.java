@@ -30,6 +30,15 @@ public class MihuilVisuals implements ClientModInitializer {
         Waypoints.load();
         Nick.load();
         Features.register();
+        // кнопка смены ника на экране «Сетевая игра»
+        net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+            if (screen instanceof net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen) {
+                net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(screen).add(net.minecraft.client.gui.widget.ButtonWidget
+                        .builder(net.minecraft.text.Text.literal("Сменить ник"),
+                                b -> client.setScreen(MenuScreen.nickPage(screen)))
+                        .dimensions(w - 106, 6, 100, 20).build());
+            }
+        });
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mihuilvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.mihuilvisuals"));
         KeyBinding friend = KeyBindingHelper.registerKeyBinding(new KeyBinding(

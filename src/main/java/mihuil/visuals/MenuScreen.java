@@ -31,6 +31,8 @@ public class MenuScreen extends Screen {
     private int vw, vh, x0, y0, scroll;
     private String query = "";
 
+    private net.minecraft.client.gui.screen.Screen parent;
+
     MenuScreen() {
         super(Text.literal("Mihuil Visuals"));
     }
@@ -39,6 +41,13 @@ public class MenuScreen extends Screen {
     static MenuScreen nickPage() {
         page = Page.NICK;
         return new MenuScreen();
+    }
+
+    /** Страница ника с возвратом на экран, откуда её открыли. */
+    static MenuScreen nickPage(net.minecraft.client.gui.screen.Screen back) {
+        MenuScreen s = nickPage();
+        s.parent = back;
+        return s;
     }
 
     private void layout() {
@@ -509,7 +518,8 @@ public class MenuScreen extends Screen {
     @Override
     public void close() {
         Config.save();
-        super.close();
+        if (parent != null) client.setScreen(parent);
+        else super.close();
     }
 
     @Override
