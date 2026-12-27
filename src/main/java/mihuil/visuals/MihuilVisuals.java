@@ -33,6 +33,11 @@ public class MihuilVisuals implements ClientModInitializer {
         Friends.load();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (friend.wasPressed()) Friends.toggle(client);
+            // вместо стандартного главного меню показываем своё
+            if (client.getOverlay() == null && client.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen
+                    && !client.isDemo() && Modules.INFO.get("Главное меню").index() == 0) {
+                client.setScreen(new MainMenu());
+            }
             while (menu.wasPressed()) client.setScreen(new MenuScreen());
             Effects.tick(client);
             hitColor(client);

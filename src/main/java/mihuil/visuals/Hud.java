@@ -10,7 +10,6 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 
 import java.nio.file.Files;
@@ -108,7 +107,7 @@ final class Hud {
     }
 
     private static MutableText bold(String s) {
-        return Text.literal(s).setStyle(Style.EMPTY.withBold(true));
+        return Ui.bold(s);
     }
 
     /** Бегущий перелив от цвета темы к белому. */
@@ -131,31 +130,29 @@ final class Hud {
     }
 
     static int logoWidth(MinecraftClient mc) {
-        return 36 + mc.textRenderer.getWidth(bold("Mihuil ")) + mc.textRenderer.getWidth(bold("Visuals")) + 30;
+        return 34 + mc.textRenderer.getWidth(bold("Mihuil ")) + mc.textRenderer.getWidth(bold("Visuals")) + 30;
     }
 
     static void watermark(DrawContext ctx, MinecraftClient mc, Element e) {
         int accent = Palette.rgb(0);
-        Ui.panel(ctx, e.x, e.y, e.w, e.h, 6, opacity());
-        Ui.cut(ctx, e.x + 4, e.y + 3, 18, 16, 3, 0xFF000000 | accent);
-        ctx.fillGradient(e.x + 7, e.y + 4, e.x + 19, e.y + 11, 0x60FFFFFF, 0x00FFFFFF);
-        Ui.icon(ctx, Ui.LETTER_M, e.x + 9, e.y + 7, 0xFFFFFFFF);
-        ctx.fill(e.x + 28, e.y + 5, e.x + 29, e.y + e.h - 5, Ui.alpha(accent, 0.8));
-        ctx.drawTextWithShadow(mc.textRenderer, bold("Mihuil "), e.x + 36, e.y + 7, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(mc.textRenderer, shimmer("Visuals"), e.x + 36 + mc.textRenderer.getWidth(bold("Mihuil ")), e.y + 7, 0xFFFFFFFF);
-        Ui.slashes(ctx, e.x + e.w - 24, e.y + 10, 8, Ui.alpha(accent, 0.35));
-        ctx.fillGradient(e.x + 14, e.y + e.h - 3, e.x + e.w - 14, e.y + e.h - 1, Ui.alpha(accent, 0), Ui.alpha(accent, 0.7));
+        Ui.panel(ctx, e.x, e.y, e.w, e.h, 11, opacity());
+        Ui.round(ctx, e.x + 4, e.y + 3, 18, 16, 5, 0xFF000000 | Ui.mix(accent, 0xFFFFFF, 0.2), 0xFF000000 | Ui.mix(accent, 0x2A0A66, 0.3));
+        ctx.drawText(mc.textRenderer, bold("M"), e.x + 13 - mc.textRenderer.getWidth(bold("M")) / 2, e.y + 7, 0xFFFFFFFF, false);
+        ctx.fill(e.x + 27, e.y + 5, e.x + 28, e.y + e.h - 5, Ui.alpha(accent, 0.8));
+        ctx.drawText(mc.textRenderer, bold("Mihuil "), e.x + 34, e.y + 7, 0xFFFFFFFF, false);
+        ctx.drawText(mc.textRenderer, shimmer("Visuals"), e.x + 34 + mc.textRenderer.getWidth(bold("Mihuil ")), e.y + 7, 0xFFFFFFFF, false);
+        Ui.slashes(ctx, e.x + e.w - 26, e.y + 7, 8, Ui.alpha(accent, 0.45));
     }
 
     static void stat(DrawContext ctx, MinecraftClient mc, Element element, List<Element> shown, int width, int height,
                      String label, String value) {
-        int lw = mc.textRenderer.getWidth(bold(label)), vw = mc.textRenderer.getWidth(value);
+        int lw = mc.textRenderer.getWidth(bold(label)), vw = mc.textRenderer.getWidth(Ui.text(value));
         Element e = place(element, shown, width, height, lw + vw + 38, 18);
         int accent = 0xFF000000 | Palette.rgb(0);
-        Ui.panel(ctx, e.x, e.y, e.w, e.h, 5, opacity());
-        Ui.icon(ctx, label.equals("FPS") ? Ui.BARS : Ui.TARGET, e.x + 7, e.y + 4, accent);
-        ctx.drawTextWithShadow(mc.textRenderer, bold(label), e.x + 21, e.y + 5, accent);
-        ctx.drawTextWithShadow(mc.textRenderer, value, e.x + lw + 28, e.y + 5, TEXT);
+        Ui.panel(ctx, e.x, e.y, e.w, e.h, 9, opacity());
+        Ui.icon(ctx, label.equals("FPS") ? "bars" : "target", e.x + 7, e.y + 4, 10, accent);
+        ctx.drawText(mc.textRenderer, bold(label), e.x + 21, e.y + 5, accent, false);
+        ctx.drawText(mc.textRenderer, Ui.text(value), e.x + lw + 28, e.y + 5, TEXT, false);
     }
 
     private static void keys(DrawContext ctx, MinecraftClient mc, Element e) {
@@ -187,7 +184,7 @@ final class Hud {
     }
 
     private static void key(DrawContext ctx, MinecraftClient mc, KeyBinding k, String name, int x, int y, int w) {
-        if (k.isPressed()) Ui.cut(ctx, x, y, w, 20, 5, Palette.argb(0, 220));
+        if (k.isPressed()) Ui.round(ctx, x, y, w, 20, 5, Palette.argb(0, 220));
         else Ui.panel(ctx, x, y, w, 20, 5, opacity());
         ctx.drawCenteredTextWithShadow(mc.textRenderer, name, x + w / 2, y + 6, TEXT);
     }
