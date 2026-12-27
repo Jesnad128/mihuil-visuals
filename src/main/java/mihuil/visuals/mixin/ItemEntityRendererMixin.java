@@ -31,6 +31,8 @@ public class ItemEntityRendererMixin {
             stack.multiply(spin);
             return;
         }
+        float size = Hooks.itemSize();
+        stack.scale(size, size, size);
         stack.multiply(RotationAxis.POSITIVE_Y.rotation(state.uniqueOffset));
         if (!state.itemRenderState.hasDepth()) {
             stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));

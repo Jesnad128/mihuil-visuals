@@ -32,7 +32,7 @@ public final class Hooks {
         if (!Modules.NAME.on || text == null) return text;
         String me = MinecraftClient.getInstance().getSession().getUsername();
         if (me.length() < 3 || !text.contains(me)) return text;
-        return text.replace(me, Modules.NAME.get("Замена").display());
+        return text.replace(me, Nick.custom().isEmpty() ? Modules.NAME.get("Замена").display() : Nick.custom());
     }
 
     public static boolean crystals() { return Modules.CRYSTALS.on; }
@@ -155,7 +155,7 @@ public final class Hooks {
         if (left <= 0) return;
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0, 0, 250);
-        ctx.drawCenteredTextWithShadow(mc.textRenderer, Ui.text(Math.round(left * 100) + "%"), x + 8, y + 4, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(mc.textRenderer, Ui.text(Math.round(left * 100) + "%"), x + 8, y + 4, cooldownColor());
         ctx.getMatrices().pop();
     }
 
@@ -185,8 +185,14 @@ public final class Hooks {
             if (i < 0) return command; // не чисто русское слово: не трогаем
             out.append(latin.charAt(i));
         }
+        if (Modules.COMMAND_FIX.get("Сообщать").index() == 0) Notify.show("Команда исправлена: /" + out);
         return out + (end < 0 ? "" : command.substring(end));
     }
+
+    public static boolean zoomScroll(double amount) { return Features.scroll(amount); }
+    public static float itemSize() { return (float) Modules.PHYSICS.num("Размер предметов"); }
+    public static int scrollButton() { return Modules.ITEM_SCROLLER.get("Кнопка мыши").index(); }
+    public static int cooldownColor() { return Modules.ITEM_COOLDOWNS.color(); }
 
     public static boolean holdLeave() { return Features.holdLeave(); }
     public static void status(LivingEntity entity, byte status) { Features.status(entity, status); }

@@ -52,56 +52,45 @@ final class Shots {
     private static void step(MinecraftClient mc, int t) throws Exception {
         if (t == 2) {
             mc.options.pauseOnLostFocus = false;
-            var server = mc.getServer();
-            server.execute(() -> {
-                for (String c : new String[]{"time set 18000", "weather clear", "gamemode survival @a",
-                        "fill -52 119 48 -40 119 72 stone", "tp @a -46 120 54 0 0", "give @a diamond_sword[damage=1000]",
-                        "give @a totem_of_undying", "give @a golden_apple 8", "give @a ender_pearl 4", "item replace entity @a armor.head with diamond_helmet",
-                        "effect give @a speed 600 1", "summon zombie -46 120 58 {NoAI:1b,Silent:1b}"}) {
-                    server.getCommandManager().executeWithPrefix(server.getCommandSource(), c);
-                }
-            });
-            for (Module m : new Module[]{Modules.ARMOR, Modules.POTIONS, Modules.INVENTORY_HUD, Modules.KEYBINDS, Modules.TARGET_HUD,
-                    Modules.CROSSHAIR, Modules.SKY_SHADER, Modules.JUMP_CIRCLE, Modules.ATMOSPHERE, Modules.HIGHLIGHTER, Modules.SWING}) m.on = true;
-            Modules.ZOOM.key = 90;
+            mc.getTutorialManager().setStep(net.minecraft.client.tutorial.TutorialStep.NONE);
         }
-        if (t == 40) {
-            Waypoints.add();
-            mc.getServer().execute(() -> mc.getServer().getCommandManager().executeWithPrefix(mc.getServer().getCommandSource(), "tp @a -46 120 53 0 5"));
+        if (t == 30) mc.setScreen(new MenuScreen());
+        if (t == 70) shot(mc, "menu_render.png");
+        if (t == 72) page("THEMES");
+        if (t == 110) shot(mc, "themes_purple.png");
+        if (t == 112) Modules.THEME.get("Цвет").set(6);
+        if (t == 150) shot(mc, "themes_green.png");
+        if (t == 152) {
+            Modules.THEME.get("Цвет").set(11);
+            page("UTILITY");
         }
-        if (t == 60) mc.player.swingHand(net.minecraft.util.Hand.MAIN_HAND);
-        if (t == 62) shot(mc, "swing.png");
-        if (t == 110) Notify.show("FullBright — включено");
-        if (t == 125) shot(mc, "world.png");
-        if (t == 127) mc.player.setPitch(-55);
-        if (t == 136) shot(mc, "sky.png");
-        if (t == 140) mc.setScreen(new MenuScreen());
-        if (t == 180) shot(mc, "menu_render.png");
-        if (t == 182) page("INTERFACE");
-        if (t == 220) shot(mc, "menu_interface.png");
-        if (t == 222) page("UTILITY");
-        if (t == 260) shot(mc, "menu_utility.png");
-        if (t == 262) page("THEMES");
-        if (t == 300) shot(mc, "menu_themes.png");
-        if (t == 302) {
-            page("RENDER");
+        if (t == 190) shot(mc, "utility_black.png");
+        if (t == 192) {
+            Modules.THEME.get("Цвет").set(3);
+            mc.setScreen(MenuScreen.nickPage());
+            Nick.set("Legend_Mihuil");
+            Modules.NAME.on = true;
+        }
+        if (t == 230) shot(mc, "nick_red.png");
+        if (t == 232) {
+            page("INTERFACE");
             var f = MenuScreen.class.getDeclaredField("open");
             f.setAccessible(true);
-            f.set(mc.currentScreen, Modules.CROSSHAIR);
+            f.set(mc.currentScreen, Modules.COORDS);
         }
-        if (t == 340) shot(mc, "settings.png");
-        if (t == 342) mc.setScreen(new InventoryScreen(mc.player));
-        if (t == 380) shot(mc, "inventory.png");
-        if (t == 382) {
+        if (t == 270) shot(mc, "settings.png");
+        if (t == 272) {
+            Modules.THEME.get("Цвет").set(8);
+            mc.setScreen(new MainMenu());
+        }
+        if (t == 320) shot(mc, "mainmenu_blue.png");
+        if (t == 322) {
             mc.setScreen(null);
-            mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
-            mc.player.setPitch(15);
-            for (Module m : new Module[]{Modules.CHINA_HAT, Modules.NIMB, Modules.CAPE, Modules.SELF_TAG, Modules.FAKE, Modules.WET_FLOOR}) m.on = true;
+            Modules.ISLAND.on = true;
+            mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
         }
-        if (t == 420) shot(mc, "third.png");
-        if (t == 422) mc.setScreen(new HudEditor());
-        if (t == 450) shot(mc, "editor.png");
-        if (t == 460) mc.scheduleStop();
+        if (t == 370) shot(mc, "game_blue.png");
+        if (t == 380) mc.scheduleStop();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

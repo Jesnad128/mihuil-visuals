@@ -14,7 +14,7 @@ import java.util.Locale;
 
 /** Меню: боковая панель и карточки функций в два столбца. */
 public class MenuScreen extends Screen {
-    private enum Page { RENDER, INTERFACE, UTILITY, THEMES, WAYPOINTS, CONFIGS }
+    private enum Page { RENDER, INTERFACE, UTILITY, THEMES, WAYPOINTS, CONFIGS, NICK }
 
     private static final int W = 580, H = 330, SIDE = 140, CARD_W = 208, CARD_H = 36, STEP = 42, ROWS = 6;
     private static final int TEXT = 0xFFEDEAF7, MUTED = 0xFF8F89A8;
@@ -33,6 +33,12 @@ public class MenuScreen extends Screen {
 
     MenuScreen() {
         super(Text.literal("Mihuil Visuals"));
+    }
+
+    /** Сразу открыть страницу смены ника. */
+    static MenuScreen nickPage() {
+        page = Page.NICK;
+        return new MenuScreen();
     }
 
     private void layout() {
@@ -68,7 +74,7 @@ public class MenuScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fill(0, 0, width, height, (int) (Modules.CLICK_GUI.num("Затемнение") * 255) << 24 | 0x06030F);
+        ctx.fill(0, 0, width, height, (int) (Modules.CLICK_GUI.num("Затемнение") * 255) << 24 | Palette.shade(0.02));
     }
 
     @Override
@@ -85,7 +91,11 @@ public class MenuScreen extends Screen {
         top(ctx, mx, my, rgb, accent);
         if (page == Page.WAYPOINTS && query.isEmpty()) waypoints(ctx, mx, my, accent);
         else if (page == Page.CONFIGS && query.isEmpty()) configs(ctx, mx, my, rgb);
-        else grid(ctx, mx, my, rgb, accent);
+        else if (page == Page.NICK && query.isEmpty()) nick(ctx, mx, my, rgb, accent);
+        else {
+            if (page == Page.THEMES && query.isEmpty()) swatches(ctx, mx, my);
+            grid(ctx, mx, my, rgb, accent);
+        }
         if (open != null) {
             spots.clear();
             settings(ctx);
@@ -94,7 +104,7 @@ public class MenuScreen extends Screen {
     }
 
     private void sidebar(DrawContext ctx, int mx, int my, int rgb, int accent) {
-        Ui.round(ctx, x0 + 4, y0 + 4, SIDE - 6, H - 8, 11, 0x8007040F);
+        Ui.round(ctx, x0 + 4, y0 + 4, SIDE - 6, H - 8, 11, Ui.alpha(Palette.shade(0.02), 0.55));
         Ui.icon(ctx, "crown", x0 + 14, y0 + 15, 17, accent);
         ctx.drawText(textRenderer, Ui.bold("Mihuil Visuals"), x0 + 38, y0 + 20, accent, false);
         side(ctx, mx, my, "Render", "gear", y0 + 48, Page.RENDER, rgb);
@@ -105,9 +115,10 @@ public class MenuScreen extends Screen {
         side(ctx, mx, my, "Themes", "pencil", y0 + 172, Page.THEMES, rgb);
         side(ctx, mx, my, "Waypoints", "target", y0 + 196, Page.WAYPOINTS, rgb);
         side(ctx, mx, my, "Configs", "cube", y0 + 220, Page.CONFIGS, rgb);
+        side(ctx, mx, my, "Nick", "person", y0 + 244, Page.NICK, rgb);
         int y = y0 + H - 36;
         boolean hover = in(mx, my, x0 + 10, y, SIDE - 18, 24);
-        Ui.round(ctx, x0 + 10, y, SIDE - 18, 24, 7, Ui.alpha(Ui.mix(rgb, 0x1A0940, 0.45), hover ? 1 : 0.8));
+        Ui.round(ctx, x0 + 10, y, SIDE - 18, 24, 7, Ui.alpha(Palette.shade(0.55), hover ? 1 : 0.8));
         Ui.icon(ctx, "pencil", x0 + 18, y + 7, 10, 0xFFFFFFFF);
         ctx.drawText(textRenderer, Ui.bold(en() ? "HUD editor" : "Редактор HUD"), x0 + 34, y + 8, 0xFFFFFFFF, false);
         spot(x0 + 10, y, SIDE - 18, 24, this::editor);
@@ -121,7 +132,7 @@ public class MenuScreen extends Screen {
 
     private void side(DrawContext ctx, int mx, int my, String name, String icon, int y, Page target, int rgb) {
         boolean active = page == target && query.isEmpty(), hover = in(mx, my, x0 + 10, y, SIDE - 18, 21);
-        if (active) Ui.round(ctx, x0 + 10, y, SIDE - 18, 21, 6, Ui.alpha(Ui.mix(rgb, 0x10061F, 0.65), 1));
+        if (active) Ui.round(ctx, x0 + 10, y, SIDE - 18, 21, 6, Ui.alpha(Palette.shade(0.35), 1));
         else if (hover) Ui.round(ctx, x0 + 10, y, SIDE - 18, 21, 6, 0x1CFFFFFF);
         Ui.icon(ctx, icon, x0 + 19, y + 5, 11, 0xFF000000 | rgb);
         ctx.drawText(textRenderer, Ui.text(name), x0 + 38, y + 7, active ? 0xFF000000 | Ui.mix(rgb, 0xFFFFFF, 0.35) : TEXT, false);
@@ -134,7 +145,7 @@ public class MenuScreen extends Screen {
 
     private void top(DrawContext ctx, int mx, int my, int rgb, int accent) {
         int x = x0 + SIDE + 8, y = y0 + 10;
-        Ui.round(ctx, x, y, 84, 22, 7, onlyEnabled ? Ui.alpha(Ui.mix(rgb, 0x10061F, 0.55), 1) : 0x22FFFFFF);
+        Ui.round(ctx, x, y, 84, 22, 7, onlyEnabled ? Ui.alpha(Palette.shade(0.45), 1) : 0x22FFFFFF);
         Text view = Ui.text("Activity view");
         ctx.drawText(textRenderer, view, x + 42 - textRenderer.getWidth(view) / 2, y + 7, onlyEnabled ? 0xFFFFFFFF : MUTED, false);
         if (onlyEnabled) ctx.fill(x + 12, y + 20, x + 72, y + 22, accent);
@@ -159,7 +170,7 @@ public class MenuScreen extends Screen {
         List<Module> list = cards();
         int rows = (list.size() + 1) / 2;
         scroll = Math.max(0, Math.min(scroll, rows - ROWS));
-        int gx = x0 + SIDE + 8, gy = y0 + 40;
+        int gx = x0 + SIDE + 8, gy = y0 + 40 + (page == Page.THEMES && query.isEmpty() ? STEP : 0);
         for (int i = scroll * 2; i < Math.min(list.size(), (scroll + ROWS) * 2); i++) {
             card(ctx, list.get(i), gx + i % 2 * (CARD_W + 8), gy + (i / 2 - scroll) * STEP, mx, my, rgb, accent);
         }
@@ -173,7 +184,7 @@ public class MenuScreen extends Screen {
 
     private void card(DrawContext ctx, Module m, int x, int y, int mx, int my, int rgb, int accent) {
         boolean hover = open == null && in(mx, my, x, y, CARD_W, CARD_H);
-        Ui.round(ctx, x, y, CARD_W, CARD_H, 9, Ui.alpha(Ui.mix(0x140D24, rgb, hover ? 0.2 : 0.07), 0.95));
+        Ui.round(ctx, x, y, CARD_W, CARD_H, 9, Ui.alpha(Palette.shade(hover ? 0.24 : 0.11), 0.95));
         Ui.ring(ctx, x, y, CARD_W, CARD_H, 9, 0, 1, Ui.alpha(rgb, m.on || hover ? 0.55 : 0.18));
         Ui.icon(ctx, m.icon, x + 10, y + 11, 14, accent);
         fitted(ctx, Ui.bold(m.en), x + 33, y + 7, 90, TEXT);
@@ -183,12 +194,15 @@ public class MenuScreen extends Screen {
         if (toggle) {
             String key = binding == m ? "..." : keyName(m.key);
             Text label = Ui.text(key);
-            int kx = x + CARD_W - 40 - textRenderer.getWidth(label);
+            int kx = x + CARD_W - 34 - textRenderer.getWidth(label);
             ctx.drawText(textRenderer, label, kx, y + 8, binding == m ? accent : MUTED, false);
             spot(kx - 4, y + 3, textRenderer.getWidth(label) + 8, 16, () -> binding = m);
+            boolean onGear = open == null && in(mx, my, x + CARD_W - 28, y + 2, 20, 17);
+            Ui.icon(ctx, "gear", x + CARD_W - 25, y + 6, 11, onGear ? 0xFFFFFFFF : accent);
+            spot(x + CARD_W - 28, y + 2, 20, 17, () -> open = m);
             int tx = x + CARD_W - 32;
-            Ui.round(ctx, tx, y + 12, 24, 12, 6, m.on ? Ui.alpha(Ui.mix(rgb, 0x2A0A66, 0.15), 1) : 0xFF2A2538);
-            Ui.round(ctx, tx + (m.on ? 14 : 2), y + 14, 8, 8, 4, m.on ? 0xFFFFFFFF : 0xFF8F89A8);
+            Ui.round(ctx, tx, y + 20, 24, 12, 6, m.on ? Ui.alpha(Ui.mix(rgb, 0x000000, 0.2), 1) : 0xFF2A2538);
+            Ui.round(ctx, tx + (m.on ? 14 : 2), y + 22, 8, 8, 4, m.on ? 0xFFFFFFFF : 0xFF8F89A8);
         } else {
             Ui.icon(ctx, "right", x + CARD_W - 20, y + 13, 10, accent);
         }
@@ -238,15 +252,67 @@ public class MenuScreen extends Screen {
     }
 
     private void sound(float pitch) {
-        if (Modules.GUI_SOUNDS.on) client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, pitch));
+        if (Modules.GUI_SOUNDS.on) client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, pitch,
+                (float) Modules.GUI_SOUNDS.num("Громкость")));
     }
 
     private void button(DrawContext ctx, int x, int y, int w, String text, int mx, int my, int rgb, boolean active, Runnable action) {
         boolean hover = in(mx, my, x, y, w, 24);
-        Ui.round(ctx, x, y, w, 24, 7, Ui.alpha(Ui.mix(rgb, 0x1A0940, 0.45), active || hover ? 1 : 0.55));
+        Ui.round(ctx, x, y, w, 24, 7, Ui.alpha(Palette.shade(0.55), active || hover ? 1 : 0.55));
         Text label = Ui.bold(text);
         ctx.drawText(textRenderer, label, x + (w - textRenderer.getWidth(label)) / 2, y + 8, 0xFFFFFFFF, false);
         spot(x, y, w, 24, action);
+    }
+
+    private static final int[] THEMES = {9, 6, 8, 11, 3, 10, 7, 4, 2, 1};
+
+    /** Цвета оформления одним нажатием. */
+    private void swatches(DrawContext ctx, int mx, int my) {
+        int x = x0 + SIDE + 8, y = y0 + 40;
+        Ui.round(ctx, x, y, CARD_W * 2 + 8, CARD_H, 9, Ui.alpha(Palette.shade(0.11), 0.95));
+        ctx.drawText(textRenderer, Ui.bold(en() ? "Color" : "Цвет меню"), x + 10, y + 14, TEXT, false);
+        int current = Modules.THEME.get("Цвет").index();
+        if (current == 0) current = 9;
+        for (int i = 0; i < THEMES.length; i++) {
+            int index = THEMES[i], sx = x + 90 + i * 33;
+            if (index == current || in(mx, my, sx, y + 6, 24, 24)) Ui.round(ctx, sx - 2, y + 4, 28, 28, 14, 0xFFFFFFFF);
+            Ui.round(ctx, sx, y + 6, 24, 24, 12, 0xFF000000 | Palette.rgb(index));
+            spot(sx, y + 6, 24, 24, () -> {
+                Modules.THEME.get("Цвет").set(index);
+                Config.save();
+            });
+        }
+    }
+
+    private String nickInput = Nick.custom();
+
+    /** Свой ник: виден только на этом компьютере. */
+    private void nick(DrawContext ctx, int mx, int my, int rgb, int accent) {
+        int x = x0 + SIDE + 12, y = y0 + 48;
+        ctx.drawText(textRenderer, Ui.bold(en() ? "Your nickname in game" : "Ваш ник в игре"), x, y, TEXT, false);
+        Ui.round(ctx, x, y + 16, 260, 26, 8, 0x22FFFFFF);
+        Ui.ring(ctx, x, y + 16, 260, 26, 8, 0, 2, accent);
+        String caret = System.currentTimeMillis() / 500 % 2 == 0 ? "_" : "";
+        ctx.drawText(textRenderer, Ui.text(nickInput + caret), x + 10, y + 25, TEXT, false);
+        button(ctx, x, y + 52, 126, en() ? "Apply" : "Применить", mx, my, rgb, false, this::applyNick);
+        button(ctx, x + 134, y + 52, 126, en() ? "Reset" : "Вернуть свой", mx, my, rgb, false, () -> {
+            nickInput = "";
+            applyNick();
+        });
+        ctx.drawText(textRenderer, Ui.text(en() ? "Type a nick and press Enter" : "Напишите ник и нажмите Enter"), x, y + 88, MUTED, false);
+        ctx.drawText(textRenderer, Ui.text(en() ? "Only you see it. The server keeps your account name."
+                : "Ник видите только вы. На сервере останется ник аккаунта."), x, y + 102, MUTED, false);
+    }
+
+    private void applyNick() {
+        Nick.set(nickInput);
+        Modules.NAME.on = !Nick.custom().isEmpty();
+        Config.save();
+        Notify.show(Nick.custom().isEmpty() ? "Ник возвращён" : "Ник на экране: " + Nick.custom());
+    }
+
+    private boolean typingNick() {
+        return page == Page.NICK && query.isEmpty() && open == null && binding == null;
     }
 
     private void waypoints(DrawContext ctx, int mx, int my, int accent) {
@@ -263,7 +329,7 @@ public class MenuScreen extends Screen {
         scroll = Math.max(0, Math.min(scroll, list.size() - 7));
         y += 30;
         for (Waypoints.Point p : list.subList(scroll, Math.min(list.size(), scroll + 7))) {
-            Ui.round(ctx, x, y, 424, 30, 8, 0xF2140D24);
+            Ui.round(ctx, x, y, 424, 30, 8, Ui.alpha(Palette.shade(0.11), 0.95));
             Ui.icon(ctx, "target", x + 10, y + 9, 12, accent);
             ctx.drawText(textRenderer, Ui.bold(p.name()), x + 30, y + 11, TEXT, false);
             ctx.drawText(textRenderer, Ui.text(p.x() + "  " + p.y() + "  " + p.z()), x + 150, y + 11, MUTED, false);
@@ -398,6 +464,16 @@ public class MenuScreen extends Screen {
             Config.save();
             return true;
         }
+        if (typingNick()) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                applyNick();
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!nickInput.isEmpty()) nickInput = nickInput.substring(0, nickInput.length() - 1);
+                return true;
+            }
+        }
         if (key == GLFW.GLFW_KEY_ESCAPE && open != null) {
             open = null;
             Config.save();
@@ -417,6 +493,10 @@ public class MenuScreen extends Screen {
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
+        if (typingNick()) {
+            if (nickInput.length() < 16 && Nick.allowed(chr)) nickInput += chr;
+            return true;
+        }
         if (open == null && binding == null && query.length() < 20 && (chr != ' ' || !query.isEmpty())) {
             query += chr;
             scroll = 0;

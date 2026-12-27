@@ -26,12 +26,13 @@ final class HudPanels {
 
     private static void list(DrawContext ctx, MinecraftClient mc, Hud.Element element, List<Hud.Element> shown,
                              int width, int height, String title, List<Row> rows, double opacity) {
+        boolean head = title != null;
         int w = 90;
         for (Row r : rows) w = Math.max(w, mc.textRenderer.getWidth(Ui.text(r.left())) + mc.textRenderer.getWidth(Ui.text(r.right())) + 24);
-        Hud.Element e = Hud.place(element, shown, width, height, w, 18 + rows.size() * 12);
+        Hud.Element e = Hud.place(element, shown, width, height, w, (head ? 18 : 8) + rows.size() * 12);
         Ui.panel(ctx, e.x, e.y, e.w, e.h, 7, opacity);
-        ctx.drawText(mc.textRenderer, Ui.bold(title), e.x + 8, e.y + 5, 0xFF000000 | Palette.rgb(0), false);
-        int y = e.y + 17;
+        if (head) ctx.drawText(mc.textRenderer, Ui.bold(title), e.x + 8, e.y + 5, 0xFF000000 | Palette.rgb(0), false);
+        int y = e.y + (head ? 17 : 5);
         for (Row r : rows) {
             ctx.drawText(mc.textRenderer, Ui.text(r.left()), e.x + 8, y, TEXT, false);
             ctx.drawText(mc.textRenderer, Ui.text(r.right()), e.x + e.w - 8 - mc.textRenderer.getWidth(Ui.text(r.right())), y, MUTED, false);
@@ -49,7 +50,7 @@ final class HudPanels {
             int seconds = effect.getDuration() / 20;
             rows.add(new Row(name, effect.isInfinite() ? "∞" : String.format("%d:%02d", seconds / 60, seconds % 60)));
         }
-        if (!rows.isEmpty() || editing) list(ctx, mc, Hud.POTIONS, shown, width, height, "Potions", rows, opacity);
+        if (!rows.isEmpty() || editing) list(ctx, mc, Hud.POTIONS, shown, width, height, Modules.POTIONS.get("Заголовок").index() == 0 ? "Potions" : null, rows, opacity);
     }
 
     private static void cooldowns(DrawContext ctx, MinecraftClient mc, List<Hud.Element> shown, int width, int height,
@@ -61,7 +62,7 @@ final class HudPanels {
             if (stack.isEmpty() || !manager.isCoolingDown(stack) || !seen.add(stack.getItem())) continue;
             rows.add(new Row(stack.getName().getString(), Math.round(manager.getCooldownProgress(stack, 0) * 100) + "%"));
         }
-        if (!rows.isEmpty() || editing) list(ctx, mc, Hud.COOLDOWNS, shown, width, height, "Cooldowns", rows, opacity);
+        if (!rows.isEmpty() || editing) list(ctx, mc, Hud.COOLDOWNS, shown, width, height, Modules.COOLDOWNS.get("Заголовок").index() == 0 ? "Cooldowns" : null, rows, opacity);
     }
 
     private static void target(DrawContext ctx, MinecraftClient mc, List<Hud.Element> shown, int width, int height,
@@ -78,12 +79,12 @@ final class HudPanels {
         ctx.drawText(mc.textRenderer, Ui.text(hp), e.x + 8, e.y + 17, MUTED, false);
         Ui.round(ctx, e.x + 8, e.y + 28, 114, 4, 2, 0xFF2A2538);
         int bar = (int) (114 * Math.min(1, health / max));
-        if (bar > 1) Ui.round(ctx, e.x + 8, e.y + 28, bar, 4, 2, 0xFF000000 | Palette.rgb(0));
+        if (bar > 1) Ui.round(ctx, e.x + 8, e.y + 28, bar, 4, 2, Modules.TARGET_HUD.color());
     }
 
     private static void inventory(DrawContext ctx, MinecraftClient mc, List<Hud.Element> shown, int width, int height, double opacity) {
         Hud.Element e = Hud.place(Hud.INVENTORY, shown, width, height, 9 * 18 + 6, 3 * 18 + 6);
-        Ui.panel(ctx, e.x, e.y, e.w, e.h, 7, opacity);
+        if (Modules.INVENTORY_HUD.get("Фон").index() == 0) Ui.panel(ctx, e.x, e.y, e.w, e.h, 7, opacity);
         for (int i = 9; i < 36; i++) {
             ItemStack stack = mc.player.getInventory().main.get(i);
             int x = e.x + 4 + (i - 9) % 9 * 18, y = e.y + 4 + (i - 9) / 9 * 18;
@@ -96,7 +97,7 @@ final class HudPanels {
                               boolean editing, double opacity) {
         List<Row> rows = new ArrayList<>();
         for (Module m : Modules.ALL) {
-            if (m.key != 0) rows.add(new Row(m.en, MenuScreen.keyName(m.key) + (m.on ? " ●" : "")));
+            if (m.key != 0 && (m.on || Modules.KEYBINDS.get("Только включённые").index() == 1)) rows.add(new Row(m.en, MenuScreen.keyName(m.key) + (m.on ? " ●" : "")));
         }
         if (!rows.isEmpty() || editing) list(ctx, mc, Hud.BINDS, shown, width, height, "KeyBinds", rows, opacity);
     }
