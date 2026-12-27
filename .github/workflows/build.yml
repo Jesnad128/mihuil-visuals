@@ -10,11 +10,20 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.12' }
-      - run: sudo apt-get update -qq && sudo apt-get install -qq -y xvfb libgl1-mesa-dri libopenal1 > /dev/null
       - run: |
-          mkdir -p run && printf 'onboardAccessibility:false\\nguiScale:3\\n' > run/options.txt
-          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 420 gradle runClient --no-daemon > game.log 2>&1 || true
-          mkdir -p shots && cp run/screenshots/*.png shots/ 2>/dev/null || true
-          grep -nE 'Exception|ERROR|WARN.*(mixin|Mixin)|Mixin apply|mihuil' game.log | head -60 > shots/log.txt || true
+          gradle compileJava --no-daemon -q || true
+          mkdir -p shots && rm -f shots/api.txt
+          JARS=$(find . ~/.gradle/caches/fabric-loom -name '*.jar' -path '*minecraft*' -name '*yarn*' ! -name '*sources*' | tr '\n' ':')
+          echo "$JARS" > shots/jars.txt
+          C=net.minecraft.client
+          for c in $C.render.GameRenderer $C.gui.hud.InGameHud $C.Mouse $C.render.Camera $C.render.item.HeldItemRenderer \
+            $C.gui.hud.InGameOverlayRenderer $C.render.entity.LivingEntityRenderer $C.render.entity.EntityRenderer \
+            $C.gui.screen.ingame.HandledScreen $C.network.ClientPlayerEntity $C.network.ClientPlayerInteractionManager \
+            $C.network.ClientPlayNetworkHandler $C.gui.screen.GameMenuScreen $C.option.KeyBinding $C.option.GameOptions \
+            net.minecraft.entity.player.ItemCooldownManager net.minecraft.entity.LivingEntity net.minecraft.entity.Entity \
+            net.minecraft.entity.player.PlayerInventory net.minecraft.entity.effect.StatusEffectInstance $C.gui.DrawContext \
+            net.minecraft.item.ItemStack $C.gui.screen.DeathScreen; do
+            javap -p -s -cp "$JARS" "$c" >> shots/api.txt 2>&1 || true
+          done
           git config user.name probe && git config user.email probe@users.noreply.github.com
-          git add -f shots && git commit -qm "screenshots" && git push -q origin HEAD:probe
+          git add -f shots && git commit -qm "api" && git push -q origin HEAD:probe
