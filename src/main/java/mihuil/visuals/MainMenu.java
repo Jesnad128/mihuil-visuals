@@ -42,11 +42,11 @@ public class MainMenu extends Screen {
         buttons.add(new Button(cx - 80, y + 21, 160, 18, "Сетевая игра", null, online, () -> client.setScreen(
                 client.options.skipMultiplayerWarning ? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this))));
         buttons.add(new Button(cx - 80, y + 42, 160, 18, "Minecraft Realms", null, online, () -> client.setScreen(new RealmsMainScreen(this))));
-        buttons.add(new Button(cx - 94, y + 68, 18, 18, "", "globe", true,
+        buttons.add(new Button(cx - 104, y + 68, 18, 18, "", "globe", true,
                 () -> client.setScreen(new LanguageOptionsScreen(this, client.options, client.getLanguageManager()))));
-        buttons.add(new Button(cx - 72, y + 68, 70, 18, "Настройки...", null, true, () -> client.setScreen(new OptionsScreen(this, client.options))));
-        buttons.add(new Button(cx + 2, y + 68, 70, 18, "Выйти из игры", null, true, () -> client.scheduleStop()));
-        buttons.add(new Button(cx + 76, y + 68, 18, 18, "", "person", true,
+        buttons.add(new Button(cx - 82, y + 68, 80, 18, "Настройки...", null, true, () -> client.setScreen(new OptionsScreen(this, client.options))));
+        buttons.add(new Button(cx + 2, y + 68, 80, 18, "Выйти из игры", null, true, () -> client.scheduleStop()));
+        buttons.add(new Button(cx + 86, y + 68, 18, 18, "", "person", true,
                 () -> client.setScreen(new AccessibilityOptionsScreen(this, client.options))));
         // аккаунт в правом верхнем углу
         int aw = textRenderer.getWidth(Ui.bold(client.getSession().getUsername())) + 34;
