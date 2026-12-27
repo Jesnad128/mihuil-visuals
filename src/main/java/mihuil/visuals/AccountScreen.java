@@ -24,7 +24,8 @@ public class AccountScreen extends Screen {
         int x = width / 2 - 90, y = height / 2;
         add(x, y + 2, "Личный кабинет на сайте", () -> Util.getOperatingSystem().open(SITE));
         add(x, y + 24, "Скопировать ник", () -> client.keyboard.setClipboard(client.getSession().getUsername()));
-        add(x, y + 46, "Назад", this::close);
+        add(x, y + 46, "Сменить ник", () -> client.setScreen(MenuScreen.nickPage()));
+        add(x, y + 68, "Назад", this::close);
     }
 
     private void add(int x, int y, String label, Runnable action) {
@@ -34,8 +35,8 @@ public class AccountScreen extends Screen {
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         renderPanoramaBackground(ctx, delta);
-        ctx.fillGradient(0, 0, width, height, 0xC00B0616, 0xE0150A2C);
-        Ui.panel(ctx, width / 2 - 105, height / 2 - 78, 210, 156, 12, 0.92);
+        ctx.fillGradient(0, 0, width, height, Ui.alpha(Palette.shade(0.04), 0.75), Ui.alpha(Palette.shade(0.14), 0.88));
+        Ui.panel(ctx, width / 2 - 105, height / 2 - 78, 210, 178, 12, 0.92);
     }
 
     @Override

@@ -8,11 +8,22 @@ final class Palette {
 
     static int rgb(int index) {
         if (index == 0) {
-            int theme = Modules.THEME.get("Цвет").index();
-            index = theme == 0 ? 9 : theme;
+            index = theme();
+            if (index == 11) return 0xC4C4CE; // чёрная тема: фон чёрный, акцент светлый
         }
         if (index == 1) return Color.HSBtoRGB((System.currentTimeMillis() % 4000) / 4000f, 0.7f, 1f) & 0xFFFFFF;
         return RGB[index];
+    }
+
+    private static int theme() {
+        int theme = Modules.THEME.get("Цвет").index();
+        return theme == 0 ? 9 : theme;
+    }
+
+    /** Тёмный фон с оттенком темы: чем больше k, тем заметнее цвет. */
+    static int shade(double k) {
+        if (theme() == 11) return Ui.mix(0x050505, 0x6A6A6A, k * 0.5);
+        return Ui.mix(0x0C0A0F, rgb(0), k);
     }
 
     static int argb(int index, int alpha) {

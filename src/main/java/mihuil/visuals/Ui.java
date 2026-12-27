@@ -111,9 +111,9 @@ final class Ui {
     static void panel(DrawContext ctx, int x, int y, int w, int h, int r, double opacity) {
         int accent = Palette.rgb(0);
         boolean glass = Modules.GLASS.on;
-        double a = glass ? opacity * 0.55 : opacity;
+        double a = glass ? opacity * (1 - Modules.GLASS.num("Прозрачность")) : opacity;
         for (int i = 6; i >= 2; i -= 2) ring(ctx, x, y, w, h, r, i, 2, alpha(accent, 0.05 + (6 - i) * 0.03));
-        round(ctx, x, y, w, h, r, alpha(glass ? 0x2A2440 : 0x110B1E, a), alpha(mix(0x160C2A, accent, 0.18), a));
+        round(ctx, x, y, w, h, r, alpha(glass ? Palette.shade(0.3) : Palette.shade(0.07), a), alpha(Palette.shade(0.22), a));
         ring(ctx, x, y, w, h, r, 0, 2, alpha(accent, 0.8));
         if (glass) round(ctx, x + 2, y + 1, w - 4, Math.min(h / 2, 14), r - 2, 0x30FFFFFF, 0x00FFFFFF);
     }

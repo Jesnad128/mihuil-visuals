@@ -24,10 +24,11 @@ public class MihuilVisuals implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         for (Module m : new Module[]{Modules.WATERMARK, Modules.COORDS, Modules.KEYSTROKES, Modules.MAIN_MENU, Modules.NOTIFY,
-                Modules.GUI_SOUNDS, Modules.LOADING, Modules.FRIENDS}) m.on = true;
+                Modules.GUI_SOUNDS, Modules.LOADING, Modules.FRIENDS, Modules.NEAR}) m.on = true;
         Config.load(0);
         Hud.load();
         Waypoints.load();
+        Nick.load();
         Features.register();
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mihuilvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.mihuilvisuals"));

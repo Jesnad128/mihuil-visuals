@@ -84,18 +84,19 @@ final class Hud {
         ctx.getMatrices().scale(scale, scale, 1);
         if (Modules.WATERMARK.on) watermark(ctx, mc, place(WATERMARK, shown, width, height, logoWidth(mc), 22));
         if (Modules.COORDS.on) {
-            stat(ctx, mc, FPS, shown, width, height, "FPS", String.valueOf(mc.getCurrentFps()));
-            stat(ctx, mc, XYZ, shown, width, height, "XYZ",
+            if (Modules.COORDS.get("FPS").index() == 0) stat(ctx, mc, FPS, shown, width, height, "FPS", String.valueOf(mc.getCurrentFps()));
+            if (Modules.COORDS.get("XYZ").index() == 0) stat(ctx, mc, XYZ, shown, width, height, "XYZ",
                     mc.player.getBlockX() + "  " + mc.player.getBlockY() + "  " + mc.player.getBlockZ());
         }
         if (Modules.ISLAND.on) {
-            String text = mc.player.getName().getString() + "  •  " + mc.getCurrentFps() + " FPS  •  "
-                    + java.time.LocalTime.now().withNano(0).withSecond(0);
+            String text = mc.player.getName().getString();
+            if (Modules.ISLAND.get("FPS").index() == 0) text += "  •  " + mc.getCurrentFps() + " FPS";
+            if (Modules.ISLAND.get("Время").index() == 0) text += "  •  " + java.time.LocalTime.now().withNano(0).withSecond(0);
             Element e = place(ISLAND, shown, width, height, mc.textRenderer.getWidth(text) + 24, 18);
             Ui.panel(ctx, e.x, e.y, e.w, e.h, 9, opacity());
             ctx.drawCenteredTextWithShadow(mc.textRenderer, text, e.x + e.w / 2, e.y + 5, TEXT);
         }
-        if (Modules.KEYSTROKES.on) keys(ctx, mc, place(KEYS, shown, width, height, 64, 64));
+        if (Modules.KEYSTROKES.on) keys(ctx, mc, place(KEYS, shown, width, height, 64, Modules.KEYSTROKES.get("Пробел").index() == 0 ? 64 : 42));
         if (Modules.ARMOR.on) armor(ctx, mc, shown, width, height, editing);
         HudPanels.draw(ctx, mc, shown, width, height, editing, opacity());
         ctx.getMatrices().pop();
@@ -141,11 +142,11 @@ final class Hud {
     static void watermark(DrawContext ctx, MinecraftClient mc, Element e) {
         int accent = Palette.rgb(0);
         Ui.panel(ctx, e.x, e.y, e.w, e.h, 11, opacity());
-        Ui.round(ctx, e.x + 4, e.y + 3, 18, 16, 5, 0xFF000000 | Ui.mix(accent, 0xFFFFFF, 0.2), 0xFF000000 | Ui.mix(accent, 0x2A0A66, 0.3));
+        Ui.round(ctx, e.x + 4, e.y + 3, 18, 16, 5, 0xFF000000 | Ui.mix(accent, 0xFFFFFF, 0.2), 0xFF000000 | Ui.mix(accent, 0x000000, 0.45));
         ctx.drawText(mc.textRenderer, bold("M"), e.x + 13 - mc.textRenderer.getWidth(bold("M")) / 2, e.y + 7, 0xFFFFFFFF, false);
         ctx.fill(e.x + 27, e.y + 5, e.x + 28, e.y + e.h - 5, Ui.alpha(accent, 0.8));
         ctx.drawText(mc.textRenderer, bold("Mihuil "), e.x + 34, e.y + 7, 0xFFFFFFFF, false);
-        ctx.drawText(mc.textRenderer, shimmer("Visuals"), e.x + 34 + mc.textRenderer.getWidth(bold("Mihuil ")), e.y + 7, 0xFFFFFFFF, false);
+        ctx.drawText(mc.textRenderer, Modules.WATERMARK.get("Перелив").index() == 0 ? shimmer("Visuals") : bold("Visuals").withColor(accent), e.x + 34 + mc.textRenderer.getWidth(bold("Mihuil ")), e.y + 7, 0xFFFFFFFF, false);
         Ui.slashes(ctx, e.x + e.w - 26, e.y + 7, 8, Ui.alpha(accent, 0.45));
     }
 
@@ -165,7 +166,7 @@ final class Hud {
         key(ctx, mc, mc.options.leftKey, "A", e.x, e.y + 22, 20);
         key(ctx, mc, mc.options.backKey, "S", e.x + 22, e.y + 22, 20);
         key(ctx, mc, mc.options.rightKey, "D", e.x + 44, e.y + 22, 20);
-        key(ctx, mc, mc.options.jumpKey, "SPACE", e.x, e.y + 44, 64);
+        if (Modules.KEYSTROKES.get("Пробел").index() == 0) key(ctx, mc, mc.options.jumpKey, "SPACE", e.x, e.y + 44, 64);
     }
 
     private static void armor(DrawContext ctx, MinecraftClient mc, List<Element> shown, int width, int height, boolean editing) {
@@ -182,7 +183,8 @@ final class Hud {
         for (ItemStack stack : items) {
             ctx.drawItem(stack, e.x + 4, y);
             int percent = (stack.getMaxDamage() - stack.getDamage()) * 100 / stack.getMaxDamage();
-            ctx.drawTextWithShadow(mc.textRenderer, percent + "%", e.x + 24, y + 4,
+            ctx.drawTextWithShadow(mc.textRenderer, Modules.ARMOR.get("Показ").index() == 0 ? percent + "%"
+                    : String.valueOf(stack.getMaxDamage() - stack.getDamage()), e.x + 24, y + 4,
                     percent > 50 ? 0xFF4DFF88 : percent > 20 ? 0xFFFFE14D : 0xFFFF4D4D);
             y += 18;
         }

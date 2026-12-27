@@ -23,7 +23,8 @@
     "ClientPlayerMixin",
     "InteractionMixin",
     "NetworkMixin",
-    "GameMenuMixin"
+    "GameMenuMixin",
+    "MouseMixin"
   ],
   "injectors": {
     "defaultRequire": 0

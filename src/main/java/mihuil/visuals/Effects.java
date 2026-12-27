@@ -127,10 +127,12 @@ public final class Effects {
         }
 
         // Яркость: эффект ночного зрения только на клиенте, настоящий эффект не трогаем
-        if (Modules.BRIGHT.on && (gaveVision || !player.hasStatusEffect(StatusEffects.NIGHT_VISION))) {
+        boolean bright = Modules.BRIGHT.on && (Modules.BRIGHT.get("Только в темноте").index() == 1
+                || mc.world.getLightLevel(player.getBlockPos()) < 8 || mc.world.isNight());
+        if (bright && (gaveVision || !player.hasStatusEffect(StatusEffects.NIGHT_VISION))) {
             player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 400, 0, false, false, false));
             gaveVision = true;
-        } else if (!Modules.BRIGHT.on && gaveVision) {
+        } else if (!bright && gaveVision) {
             player.removeStatusEffect(StatusEffects.NIGHT_VISION);
             gaveVision = false;
         }
@@ -192,7 +194,7 @@ public final class Effects {
         if (Modules.FAKE.on && fake == null) {
             fake = new OtherClientPlayerEntity(mc.world, new GameProfile(UUID.randomUUID(), "MihuilBot"));
             fake.setId(-91002);
-            Vec3d ahead = player.getPos().add(Vec3d.fromPolar(0, player.getYaw()).multiply(2.5));
+            Vec3d ahead = player.getPos().add(Vec3d.fromPolar(0, player.getYaw()).multiply(Modules.FAKE.num("Расстояние")));
             fake.refreshPositionAndAngles(ahead.x, ahead.y, ahead.z, player.getYaw() + 180, 0);
             fake.setHeadYaw(player.getYaw() + 180);
             fake.setBodyYaw(player.getYaw() + 180);

@@ -20,7 +20,9 @@ import java.util.Set;
 
 /** Клавиши, тики и наложения новых функций. */
 final class Features {
-    private static KeyBinding zoomKey, lookKey, coordsKey;
+    private static KeyBinding zoomKey, lookKey, coordsKey, nearKey;
+    private static long nearAt;
+    private static double wheel = 1;
     private static final Set<String> HELD = new HashSet<>();
     private static final Map<String, Integer> POPS = new HashMap<>();
     static float zoom = 1;
@@ -36,6 +38,7 @@ final class Features {
         zoomKey = key("key.mihuilvisuals.zoom", GLFW.GLFW_KEY_C);
         lookKey = key("key.mihuilvisuals.freelook", GLFW.GLFW_KEY_LEFT_ALT);
         coordsKey = key("key.mihuilvisuals.coords", GLFW.GLFW_KEY_UNKNOWN);
+        nearKey = key("key.mihuilvisuals.near", GLFW.GLFW_KEY_N);
     }
 
     private static KeyBinding key(String name, int code) {
@@ -48,8 +51,15 @@ final class Features {
             // одно сообщение в три секунды, чтобы сервер не счёл это спамом
             if (Modules.COORD_INVITE.on && mc.player != null && System.currentTimeMillis() - coordsAt > 3000) {
                 coordsAt = System.currentTimeMillis();
-                mc.player.networkHandler.sendChatMessage("Мои координаты: " + mc.player.getBlockX() + " "
+                mc.player.networkHandler.sendChatMessage((Modules.COORD_INVITE.get("Чат").index() == 1 ? "!" : "") + "Мои координаты: " + mc.player.getBlockX() + " "
                         + mc.player.getBlockY() + " " + mc.player.getBlockZ());
+            }
+        }
+        while (nearKey.wasPressed()) {
+            // список игроков присылает сам сервер, и только если у вас есть право на /near
+            if (Modules.NEAR.on && mc.player != null && System.currentTimeMillis() - nearAt > 3000) {
+                nearAt = System.currentTimeMillis();
+                mc.player.networkHandler.sendChatCommand("near " + Math.round(Modules.NEAR.num("Радиус")));
             }
         }
         hand(mc);
@@ -60,7 +70,8 @@ final class Features {
         }
         freeLook(mc);
         if (Modules.SPRINT.on && !mc.options.getSprintToggled().getValue() && mc.currentScreen == null) {
-            if (mc.options.forwardKey.isPressed()) {
+            if (mc.options.forwardKey.isPressed()
+                    && (Modules.SPRINT.get("В воде").index() == 0 || !mc.player.isTouchingWater())) {
                 mc.options.sprintKey.setPressed(true);
                 sprinting = true;
             }
@@ -70,7 +81,7 @@ final class Features {
             sprinting = false;
         }
         deathTicks = mc.currentScreen instanceof DeathScreen ? deathTicks + 1 : 0;
-        if (Modules.RESPAWN.on && deathTicks == 25) {
+        if (Modules.RESPAWN.on && deathTicks == (int) Math.round(Modules.RESPAWN.num("Задержка, сек") * 20)) {
             mc.player.requestRespawn();
             mc.setScreen(null);
         }
@@ -95,9 +106,15 @@ final class Features {
     private static void hand(MinecraftClient mc) {
         if (Modules.HAND_CHANGER.on && originalArm == null) {
             originalArm = mc.options.getMainArm().getValue();
-            mc.options.getMainArm().setValue(originalArm.getOpposite());
             mc.options.sendClientSettings();
-        } else if (!Modules.HAND_CHANGER.on && originalArm != null) {
+        }
+        if (Modules.HAND_CHANGER.on) {
+            Arm want = Modules.HAND_CHANGER.get("Рука").index() == 0 ? Arm.LEFT : Arm.RIGHT;
+            if (mc.options.getMainArm().getValue() != want) {
+                mc.options.getMainArm().setValue(want);
+                mc.options.sendClientSettings();
+            }
+        } else if (originalArm != null) {
             mc.options.getMainArm().setValue(originalArm);
             mc.options.sendClientSettings();
             originalArm = null;
@@ -122,10 +139,19 @@ final class Features {
     static float fov() {
         MinecraftClient mc = MinecraftClient.getInstance();
         float goal = Modules.ZOOM.on && zoomKey.isPressed() && mc.currentScreen == null
-                ? (float) (1 / Modules.ZOOM.num("Приближение")) : 1;
+                ? (float) (1 / (Modules.ZOOM.num("Приближение") * wheel)) : 1;
+        if (goal == 1) wheel = 1;
         if (Modules.ZOOM.get("Плавно").index() == 0) zoom += (goal - zoom) * Math.min(1, mc.getRenderTickCounter().getLastFrameDuration() * 0.8f);
         else zoom = goal;
         return zoom;
+    }
+
+    /** Колёсико во время зума меняет приближение. true — хотбар не листаем. */
+    static boolean scroll(double amount) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (!Modules.ZOOM.on || Modules.ZOOM.get("Колёсико мыши").index() != 0 || !zoomKey.isPressed() || mc.currentScreen != null) return false;
+        wheel = Math.max(0.4, Math.min(5, wheel * (amount > 0 ? 1.2 : 1 / 1.2)));
+        return true;
     }
 
     static void overlay(DrawContext ctx) {
@@ -166,7 +192,8 @@ final class Features {
         String name = p.getGameProfile().getName();
         if (status == 35) {
             int n = POPS.merge(name, 1, Integer::sum);
-            if (Modules.TOTEM_TRACKER.on) Notify.show(name + ": тотем №" + n);
+            boolean own = p == MinecraftClient.getInstance().player;
+            if (Modules.TOTEM_TRACKER.on && (!own || Modules.TOTEM_TRACKER.get("Свои тотемы").index() == 0)) Notify.show(name + ": тотем №" + n);
         } else if (status == 3) {
             POPS.remove(name);
         }

@@ -47,7 +47,7 @@ public abstract class HandledScreenMixin {
     /** Shift + протяжка левой кнопкой перекладывает всё, по чему провели. */
     @Inject(method = "mouseDragged", at = @At("HEAD"))
     private void mihuil$scroll(double x, double y, int button, double dx, double dy, CallbackInfoReturnable<Boolean> cir) {
-        if (!Hooks.scroller() || button != 0 || !Screen.hasShiftDown()) return;
+        if (!Hooks.scroller() || button != Hooks.scrollButton() || !Screen.hasShiftDown()) return;
         Slot slot = focusedSlot;
         if (slot == null || slot == mihuil$last || !slot.hasStack()) return;
         mihuil$last = slot;

@@ -56,7 +56,7 @@ public class MainMenu extends Screen {
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         renderPanoramaBackground(ctx, delta);
-        ctx.fillGradient(0, 0, width, height, 0xC00B0616, 0xE0150A2C);
+        ctx.fillGradient(0, 0, width, height, Ui.alpha(Palette.shade(0.04), 0.75), Ui.alpha(Palette.shade(0.14), 0.88));
     }
 
     @Override
@@ -67,14 +67,15 @@ public class MainMenu extends Screen {
         int accent = Palette.argb(0, 255), rgb = Palette.rgb(0);
         ctx.getMatrices().push();
         ctx.getMatrices().scale(zoom, zoom, 1);
-        particles(ctx, rgb);
+        if (Modules.MAIN_MENU.get("Частицы").index() == 0) particles(ctx, rgb);
 
         int logoW = 210, logoH = logoW * 400 / 1024;
         Ui.image(ctx, "logo", (vw - logoW) / 2, vh / 2 - 27 - logoH, logoW, logoH, 0xFFFFFFFF);
+        Ui.image(ctx, "logo_accent", (vw - logoW) / 2, vh / 2 - 27 - logoH, logoW, logoH, 0xFF000000 | Palette.rgb(0));
 
         for (Button b : buttons) {
             boolean hover = b.enabled && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h;
-            Ui.round(ctx, b.x, b.y, b.w, b.h, 5, hover ? Ui.alpha(Ui.mix(rgb, 0x1A0A40, 0.45), 0.92) : 0xD80E0A18);
+            Ui.round(ctx, b.x, b.y, b.w, b.h, 5, hover ? Ui.alpha(Palette.shade(0.55), 0.92) : Ui.alpha(Palette.shade(0.05), 0.85));
             Ui.ring(ctx, b.x, b.y, b.w, b.h, 5, 0, 2, Ui.alpha(rgb, hover ? 1 : 0.55));
             int color = b.enabled ? 0xFFF0EEF8 : 0xFF77738A;
             if (b.y == 5) { // кнопка аккаунта
