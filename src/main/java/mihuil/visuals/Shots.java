@@ -22,6 +22,8 @@ final class Shots {
                 mc.setScreen(new MenuScreen());
             }
             if (ready == 90) shot(mc, "menu.png");
+            if (ready == 92) mc.setScreen(new AccountScreen(new MainMenu()));
+            if (ready == 98) shot(mc, "account.png");
             if (ready == 100) mc.setScreen(new Preview());
             if (ready == 130) shot(mc, "hud.png");
             if (ready == 150) mc.scheduleStop();

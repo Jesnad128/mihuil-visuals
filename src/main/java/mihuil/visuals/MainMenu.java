@@ -3,6 +3,7 @@ package mihuil.visuals;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen;
@@ -47,6 +48,9 @@ public class MainMenu extends Screen {
         buttons.add(new Button(cx + 2, y + 68, 70, 18, "Выйти из игры", null, true, () -> client.scheduleStop()));
         buttons.add(new Button(cx + 76, y + 68, 18, 18, "", "person", true,
                 () -> client.setScreen(new AccessibilityOptionsScreen(this, client.options))));
+        // аккаунт в правом верхнем углу
+        int aw = textRenderer.getWidth(Ui.bold(client.getSession().getUsername())) + 34;
+        buttons.add(new Button(vw - aw - 5, 5, aw, 20, "", null, true, () -> client.setScreen(new AccountScreen(this))));
     }
 
     @Override
@@ -73,7 +77,10 @@ public class MainMenu extends Screen {
             Ui.round(ctx, b.x, b.y, b.w, b.h, 5, hover ? Ui.alpha(Ui.mix(rgb, 0x1A0A40, 0.45), 0.92) : 0xD80E0A18);
             Ui.ring(ctx, b.x, b.y, b.w, b.h, 5, 0, 2, Ui.alpha(rgb, hover ? 1 : 0.55));
             int color = b.enabled ? 0xFFF0EEF8 : 0xFF77738A;
-            if (b.icon != null) Ui.icon(ctx, b.icon, b.x + 4, b.y + 4, 10, color);
+            if (b.y == 5) { // кнопка аккаунта
+                PlayerSkinDrawer.draw(ctx, client.getSkinProvider().getSkinTextures(client.getGameProfile()), b.x + 5, b.y + 4, 12);
+                ctx.drawText(textRenderer, Ui.bold(client.getSession().getUsername()), b.x + 24, b.y + 6, color, false);
+            } else if (b.icon != null) Ui.icon(ctx, b.icon, b.x + 4, b.y + 4, 10, color);
             else {
                 Text label = Ui.big(b.label);
                 ctx.drawText(textRenderer, label, b.x + (b.w - textRenderer.getWidth(label)) / 2, b.y + 5, color, false);
