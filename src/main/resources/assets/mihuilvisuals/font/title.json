@@ -1,1 +1,1 @@
-{"providers": [{"type": "ttf", "file": "mihuilvisuals:inter_bold.otf", "size": 17.0, "oversample": 6.0}, {"type": "reference", "id": "minecraft:include/space"}, {"type": "reference", "id": "minecraft:include/default", "filter": {"uniform": false}}]}
+{"providers": [{"type": "ttf", "file": "mihuilvisuals:inter_bold.ttf", "size": 17.0, "oversample": 6.0}, {"type": "reference", "id": "minecraft:include/space"}, {"type": "reference", "id": "minecraft:include/default", "filter": {"uniform": false}}]}
