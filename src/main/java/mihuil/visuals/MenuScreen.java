@@ -57,11 +57,11 @@ public class MenuScreen extends Screen {
     }
 
     private void layout() {
-        zoom = Math.min(1f, Math.min(width / 612f, height / 292f));
+        zoom = Math.min(1f, Math.min(width / 612f, height / 298f));
         vw = (int) (width / zoom);
         vh = (int) (height / zoom);
         left = (vw - COL * 5 - GAP * 4) / 2;
-        top = (vh - 270) / 2 + 48;
+        top = (vh - 276) / 2 + 54;
         buttonY = top + PANELS + 7;
     }
 
@@ -116,7 +116,7 @@ public class MenuScreen extends Screen {
             }
         }
 
-        int tipY = top - 56;
+        int tipY = Math.max(2, top - 58);
         if (searching) {
             ctx.drawCenteredTextWithShadow(textRenderer, (en ? "Search: " : "Поиск: ") + query + "_", vw / 2, tipY, 0xFFFFFFFF);
         } else if (tip != null && !en) {
@@ -156,7 +156,11 @@ public class MenuScreen extends Screen {
         Ui.panel(ctx, start, y, 34, 36, 7, 1);
         Ui.cut(ctx, start + 3, y + 4, 28, 28, 5, accent);
         Ui.icon(ctx, Ui.CROWN, start + 13, y - 7, accent);
-        big(ctx, Text.literal("M").formatted(Formatting.BOLD), start + 11, y + 11, 0xFFFFFFFF);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(start + 8, y + 10, 0);
+        ctx.getMatrices().scale(2, 2, 1);
+        Ui.icon(ctx, Ui.LETTER_M, 0, 0, 0xFFFFFFFF);
+        ctx.getMatrices().pop();
         big(ctx, first, start + 44, y + 11, 0xFFFFFFFF);
         big(ctx, second, start + 44 + textRenderer.getWidth(first) * 2, y + 11, 0xFF000000 | rgb);
     }
