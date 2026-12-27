@@ -17,16 +17,9 @@ final class Shots {
             }
             ready++;
             if (ready == 40) shot(mc, "title.png");
-            if (ready == 50) {
-                Modules.CHINA_HAT.on = Modules.CAPE.on = Modules.KILL.on = true;
-                mc.setScreen(new MenuScreen());
-            }
-            if (ready == 90) shot(mc, "menu.png");
-            if (ready == 92) mc.setScreen(new AccountScreen(new MainMenu()));
-            if (ready == 98) shot(mc, "account.png");
-            if (ready == 100) mc.setScreen(new Preview());
-            if (ready == 130) shot(mc, "hud.png");
-            if (ready == 150) mc.scheduleStop();
+            if (ready == 50) mc.setScreen(new AccountScreen(new MainMenu()));
+            if (ready == 110) shot(mc, "account.png");
+            if (ready == 130) mc.scheduleStop();
         });
     }
 

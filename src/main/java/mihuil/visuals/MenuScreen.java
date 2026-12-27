@@ -115,7 +115,7 @@ public class MenuScreen extends Screen {
             }
         }
 
-        int tipY = Math.max(2, top - 58);
+        int tipY = Math.max(1, top - 68);
         if (searching) {
             center(ctx, Ui.text((en ? "Search: " : "Поиск: ") + query + "_"), vw / 2, tipY, 0xFFFFFFFF);
         } else if (tip != null && !en) {
