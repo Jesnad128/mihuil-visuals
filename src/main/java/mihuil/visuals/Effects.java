@@ -34,11 +34,13 @@ public final class Effects {
     static final List<Floating> NUMBERS = new ArrayList<>();
     static final List<Bubble> BUBBLES = new ArrayList<>();
     static final List<Bubble> WAVES = new ArrayList<>();
+    static final List<Bubble> JUMPS = new ArrayList<>();
+    static final List<Bubble> RIPPLES = new ArrayList<>();
     static long ticks;
 
     private static final Random RND = new Random();
     private static ClientWorld world;
-    private static LivingEntity target;
+    static LivingEntity target;
     private static float targetHealth;
     private static long hitAt;
     private static boolean wasOnGround = true, gaveVision;
@@ -54,6 +56,7 @@ public final class Effects {
         target = living;
         targetHealth = living.getHealth();
         hitAt = ticks;
+        Features.combat();
         Vec3d pos = living.getPos().add(0, living.getHeight() * 0.6, 0);
         if (Modules.HIT_P.on) burst(Modules.HIT_P, pos, 0.3);
         if (Modules.HIT_BUBBLES.on) BUBBLES.add(new Bubble(pos, ticks));
@@ -75,6 +78,8 @@ public final class Effects {
             NUMBERS.clear();
             BUBBLES.clear();
             WAVES.clear();
+            JUMPS.clear();
+            RIPPLES.clear();
         }
         if (mc.world == null || mc.player == null || mc.isPaused()) return;
         ticks++;
@@ -105,7 +110,10 @@ public final class Effects {
         if (Modules.AMBIENT.on) burst(Modules.AMBIENT, player.getPos().add(0, 1.5, 0), 6);
         if (Modules.TRAIL.on && player.getVelocity().horizontalLengthSquared() > 0.002) burst(Modules.TRAIL, player.getPos().add(0, 0.2, 0), 0.2);
         if (Modules.JUMP.on && wasOnGround && !player.isOnGround() && player.getVelocity().y > 0.2) burst(Modules.JUMP, player.getPos(), 0.5);
+        if (Modules.JUMP_CIRCLE.on && wasOnGround && !player.isOnGround() && player.getVelocity().y > 0.2) JUMPS.add(new Bubble(player.getPos(), ticks));
+        JUMPS.removeIf(x -> ticks - x.born() > Modules.JUMP_CIRCLE.num("Время"));
         wasOnGround = player.isOnGround();
+        weather(mc);
 
         HitResult aim = mc.crosshairTarget;
         if (Modules.CURSOR.on && aim != null && aim.getType() != HitResult.Type.MISS && ticks % 3 == 0) burst(Modules.CURSOR, aim.getPos(), 0.1);
@@ -134,6 +142,32 @@ public final class Effects {
             mc.world.setThunderGradient(w == 2 ? 1 : 0);
         }
         pets(mc);
+    }
+
+    /** Атмосфера (снег, пепел, светлячки) и брызги на земле. */
+    private static void weather(MinecraftClient mc) {
+        Vec3d at = mc.player.getPos();
+        if (Modules.ATMOSPHERE.on) {
+            int type = Modules.ATMOSPHERE.get("Вид").index();
+            ParticleEffect effect = type == 0 ? ParticleTypes.SNOWFLAKE : type == 1 ? ParticleTypes.WHITE_ASH : ParticleTypes.END_ROD;
+            int count = (int) Modules.ATMOSPHERE.num("Плотность");
+            if (type == 2) count = ticks % 4 == 0 ? 1 + count / 8 : 0;
+            for (int i = 0; i < count; i++) {
+                mc.particleManager.addParticle(effect, at.x + (RND.nextDouble() - 0.5) * 24,
+                        at.y + (type == 2 ? RND.nextDouble() * 4 : 3 + RND.nextDouble() * 6), at.z + (RND.nextDouble() - 0.5) * 24,
+                        (RND.nextDouble() - 0.5) * 0.02, type == 2 ? 0 : -0.05, (RND.nextDouble() - 0.5) * 0.02);
+            }
+        }
+        RIPPLES.removeIf(x -> ticks - x.born() > 12);
+        if (Modules.WET_FLOOR.on) {
+            for (int i = 0; i < Modules.WET_FLOOR.num("Капли") / 2; i++) {
+                double x = at.x + (RND.nextDouble() - 0.5) * 16, z = at.z + (RND.nextDouble() - 0.5) * 16;
+                int y = mc.world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
+                if (Math.abs(y - at.y) > 4) continue;
+                RIPPLES.add(new Bubble(new Vec3d(x, y + 0.02, z), ticks));
+                mc.particleManager.addParticle(ParticleTypes.SPLASH, x, y + 0.05, z, 0, 0, 0);
+            }
+        }
     }
 
     private static void pets(MinecraftClient mc) {

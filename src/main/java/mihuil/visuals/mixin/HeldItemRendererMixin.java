@@ -1,6 +1,7 @@
 package mihuil.visuals.mixin;
 
 import mihuil.visuals.Hooks;
+import net.minecraft.util.Arm;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.item.HeldItemRenderer;
@@ -15,6 +16,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HeldItemRenderer.class)
 public class HeldItemRendererMixin {
+    @Inject(method = "applySwingOffset", at = @At("HEAD"), cancellable = true)
+    private void mihuil$swing(MatrixStack matrices, Arm arm, float progress, CallbackInfo ci) {
+        if (Hooks.swing(matrices, arm == Arm.RIGHT ? 1 : -1, progress)) ci.cancel();
+    }
+
     @Unique
     private boolean mihuil$pushed;
 

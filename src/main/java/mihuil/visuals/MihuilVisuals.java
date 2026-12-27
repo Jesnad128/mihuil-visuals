@@ -23,9 +23,12 @@ public class MihuilVisuals implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        Modules.INFO.on = Modules.GUI_SOUNDS.on = Modules.LOADING.on = Modules.FRIENDS.on = true;
+        for (Module m : new Module[]{Modules.WATERMARK, Modules.COORDS, Modules.KEYSTROKES, Modules.MAIN_MENU, Modules.NOTIFY,
+                Modules.GUI_SOUNDS, Modules.LOADING, Modules.FRIENDS}) m.on = true;
         Config.load(0);
         Hud.load();
+        Waypoints.load();
+        Features.register();
         Shots.register();
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.mihuilvisuals.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.mihuilvisuals"));
@@ -36,14 +39,19 @@ public class MihuilVisuals implements ClientModInitializer {
             while (friend.wasPressed()) Friends.toggle(client);
             // вместо стандартного главного меню показываем своё
             if (client.getOverlay() == null && client.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen
-                    && !client.isDemo() && Modules.INFO.get("Главное меню").index() == 0) {
+                    && !client.isDemo() && Modules.MAIN_MENU.on) {
                 client.setScreen(new MainMenu());
             }
             while (menu.wasPressed()) client.setScreen(new MenuScreen());
             Effects.tick(client);
+            Features.tick(client);
             hitColor(client);
         });
-        HudRenderCallback.EVENT.register((ctx, tick) -> Hud.render(ctx));
+        HudRenderCallback.EVENT.register((ctx, tick) -> {
+            Features.overlay(ctx);
+            Hud.render(ctx);
+            Notify.render(ctx);
+        });
         WorldRenderEvents.AFTER_ENTITIES.register(WorldDraw::render);
         WorldRenderEvents.BLOCK_OUTLINE.register((ctx, outline) -> {
             MinecraftClient mc = MinecraftClient.getInstance();
