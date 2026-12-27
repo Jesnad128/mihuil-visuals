@@ -21,6 +21,7 @@ final class Config {
                 if (m == Modules.CONFIG || !root.has(m.id)) continue;
                 JsonObject o = root.getAsJsonObject(m.id);
                 if (o.has("on")) m.on = o.get("on").getAsBoolean();
+                if (o.has("key")) m.key = o.get("key").getAsInt();
                 for (Setting s : m.settings) if (o.has(s.ru)) s.set(o.get(s.ru).getAsDouble());
             }
         } catch (java.nio.file.NoSuchFileException ignored) {
@@ -36,6 +37,7 @@ final class Config {
             if (m == Modules.CONFIG) continue;
             JsonObject o = new JsonObject();
             o.addProperty("on", m.on);
+            o.addProperty("key", m.key);
             for (Setting s : m.settings) o.addProperty(s.ru, s.value);
             root.add(m.id, o);
         }

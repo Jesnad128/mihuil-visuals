@@ -3,79 +3,72 @@ package mihuil.visuals;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
-/** Меню из пяти колонок. ЛКМ включает функцию, ПКМ открывает настройки. */
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Меню: боковая панель и карточки функций в два столбца. */
 public class MenuScreen extends Screen {
-    private static final String[] TITLES = {"Visual", "World", "Particles", "Utils", "Client"};
-    private static final String[] ICONS = {"eye", "cube", "star", "swords", "gear"};
-    private static final int ROW = 16, HEAD = 28, GAP = 8, COL = 112;
-    private static final int PANELS = HEAD + 10 * ROW + 6;
-    private Module open;
+    private enum Page { RENDER, INTERFACE, UTILITY, THEMES, WAYPOINTS, CONFIGS }
+
+    private static final int W = 580, H = 330, SIDE = 140, CARD_W = 208, CARD_H = 36, STEP = 42, ROWS = 6;
+    private static final int TEXT = 0xFFEDEAF7, MUTED = 0xFF8F89A8;
+
+    /** Кликабельная область: заполняется при отрисовке. */
+    private record Spot(int x, int y, int w, int h, Runnable left, Runnable right) {}
+
+    private static Page page = Page.RENDER;
+    private static boolean onlyEnabled;
+    private final List<Spot> spots = new ArrayList<>();
+    private Module open, binding;
     private Setting dragging;
-    /** Меню рисуется в своём размере и целиком уменьшается под маленький экран. */
     private float zoom = 1;
-    private int vw, vh, left, top, buttonY;
+    private int vw, vh, x0, y0, scroll;
     private String query = "";
-    private boolean searching;
-
-    /** Подсказки, которые видны сверху при наведении. */
-    private static final java.util.Map<String, String> ABOUT = about(
-            "chinahat", "Шляпа над головой (вид от третьего лица)", "crystals", "Размер и вращение кристаллов Края",
-            "dog", "Пёс, который ходит за вами (видите только вы)", "nimb", "Светящееся кольцо над головой",
-            "hands", "Положение и размер рук", "bubbles", "Расходящееся кольцо в месте удара",
-            "hitcolor", "Цвет вспышки при уроне", "hitbox", "Рамки вокруг существ, не сквозь стены",
-            "badtrip", "Переливающийся цветной фильтр", "block", "Подсвечивает блок под прицелом",
-            "bright", "Ночное зрение только на вашем экране", "crystalcolor", "Перекрашивает кристаллы Края",
-            "fog", "Свой цвет и дальность тумана", "weather", "Погода только у вас", "itemphysics", "Предметы лежат на земле",
-            "sky", "Свой цвет неба", "wave", "Волны по земле вокруг вас", "time", "Время суток только у вас",
-            "ambient", "Частицы вокруг игрока", "blockp", "Частицы, когда ломаете блок", "cursor", "Частицы в точке прицела",
-            "damage", "Цифры нанесённого урона", "hitp", "Показывает частицы при попадании", "jump", "Частицы при прыжке",
-            "kill", "Частицы при убийстве", "trail", "Шлейф, когда бежите", "totem", "Частицы при срабатывании тотема",
-            "track", "След за летящими снарядами", "armor", "Прочность брони и предмета в руке", "aspect", "Растягивает картинку",
-            "cape", "Плащ (вид от третьего лица)", "island", "Плашка с ником, FPS и временем", "fake", "Манекен для проверки эффектов",
-            "hitsound", "Звук при ударе", "killsound", "Звук при убийстве", "theme", "Основной цвет оформления",
-            "config", "Три профиля настроек", "loading", "Свой экран загрузки", "friends", "Наведитесь на игрока и нажмите K",
-            "globals", "Размер HUD, фон и количество частиц", "guisounds", "Звуки нажатий в меню",
-            "info", "Логотип, FPS, координаты и клавиши", "lang", "Язык настроек и подсказок",
-            "glass", "Стеклянный стиль панелей", "name", "Прячет ваш ник на экране");
-
-    private static java.util.Map<String, String> about(String... pairs) {
-        java.util.Map<String, String> map = new java.util.HashMap<>();
-        for (int i = 0; i < pairs.length; i += 2) map.put(pairs[i], pairs[i + 1]);
-        return map;
-    }
 
     MenuScreen() {
         super(Text.literal("Mihuil Visuals"));
     }
 
-    private static boolean alwaysSettings(Module m) {
-        return m == Modules.GLOBALS || m == Modules.THEME || m == Modules.LANGUAGE || m == Modules.CONFIG;
-    }
-
     private void layout() {
-        zoom = Math.min(1f, Math.min(width / 612f, height / 318f));
+        zoom = Math.min(1f, Math.min(width / (W + 16f), height / (H + 16f)));
         vw = (int) (width / zoom);
         vh = (int) (height / zoom);
-        left = (vw - COL * 5 - GAP * 4) / 2;
-        top = (vh - 296) / 2 + 58;
-        buttonY = top + PANELS + 7;
+        x0 = (vw - W) / 2;
+        y0 = (vh - H) / 2;
     }
 
-    /** Модули колонки по алфавиту; Theme — первым. */
-    private java.util.List<Module> column(Module.Category c) {
-        String find = query.toLowerCase(java.util.Locale.ROOT);
-        return Modules.ALL.stream().filter(m -> m.category == c)
-                .filter(m -> m.en.toLowerCase(java.util.Locale.ROOT).contains(find) || m.ru.toLowerCase(java.util.Locale.ROOT).contains(find))
-                .sorted(java.util.Comparator.<Module, Boolean>comparing(m -> m != Modules.THEME)
-                        .thenComparing(m -> m.en, String.CASE_INSENSITIVE_ORDER))
-                .toList();
+    private static boolean en() {
+        return Modules.english();
     }
 
-    private static boolean in(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx < x + w && my >= y && my < y + h;
+    /** Служебные модули живут на странице тем и не показываются карточками в разделах. */
+    private static List<Module> themeModules() {
+        return List.of(Modules.THEME, Modules.GLASS, Modules.GUI_SOUNDS, Modules.LANGUAGE, Modules.GLOBALS, Modules.LOADING);
+    }
+
+    private static boolean settingsOnly(Module m) {
+        return m == Modules.GLOBALS || m == Modules.THEME || m == Modules.LANGUAGE || m == Modules.CLICK_GUI;
+    }
+
+    private List<Module> cards() {
+        String find = query.toLowerCase(Locale.ROOT);
+        return Modules.ALL.stream().filter(m -> {
+            if (!find.isEmpty()) return m != Modules.CONFIG && (m.en + " " + m.ru + " " + m.about).toLowerCase(Locale.ROOT).contains(find);
+            if (page == Page.THEMES) return themeModules().contains(m);
+            if (m.category.ordinal() != page.ordinal() || themeModules().contains(m)) return false;
+            return !onlyEnabled || m.on;
+        }).toList();
+    }
+
+    @Override
+    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        ctx.fill(0, 0, width, height, (int) (Modules.CLICK_GUI.num("Затемнение") * 255) << 24 | 0x06030F);
     }
 
     @Override
@@ -83,122 +76,270 @@ public class MenuScreen extends Screen {
         super.render(ctx, mouseX, mouseY, delta);
         layout();
         int mx = (int) (mouseX / zoom), my = (int) (mouseY / zoom);
-        int accent = Palette.argb(0, 255), rgb = Palette.rgb(0);
-        boolean en = Modules.english();
+        spots.clear();
+        int rgb = Palette.rgb(0), accent = 0xFF000000 | rgb;
         ctx.getMatrices().push();
         ctx.getMatrices().scale(zoom, zoom, 1);
-        header(ctx);
-        String tip = null;
-        for (Module.Category c : Module.Category.values()) {
-            int x = left + c.ordinal() * (COL + GAP);
-            Ui.panel(ctx, x, top, COL, PANELS, 8, 0.88);
-            Ui.icon(ctx, ICONS[c.ordinal()], x + 9, top + 8, 13, accent);
-            ctx.drawText(textRenderer, Ui.bold(TITLES[c.ordinal()]), x + 27, top + 11, 0xFFFFFFFF, false);
-            int y = top + HEAD;
-            for (Module m : column(c)) {
-                boolean hover = open == null && in(mx, my, x, y, COL, ROW);
-                if (hover) tip = ABOUT.getOrDefault(m.id, "");
-                if (m.on) {
-                    Ui.round(ctx, x + 4, y + 1, COL - 8, ROW - 2, 4, Ui.alpha(Ui.mix(rgb, 0x2A0A66, 0.35), hover ? 1 : 0.85), Ui.alpha(Ui.mix(rgb, 0x2A0A66, 0.6), 0.85));
-                    Ui.icon(ctx, hover ? "right" : "down", x + COL - 17, y + 4, 9, 0xFFFFFFFF);
-                } else if (hover) {
-                    Ui.round(ctx, x + 4, y + 1, COL - 8, ROW - 2, 4, 0x24FFFFFF);
-                }
-                Text label = Ui.text(m.en);
-                int room = COL - (m.on ? 28 : 16), length = textRenderer.getWidth(label);
-                ctx.getMatrices().push();
-                ctx.getMatrices().translate(x + 9, y + 4, 0);
-                if (length > room) ctx.getMatrices().scale((float) room / length, 1, 1); // длинное название сжимаем
-                ctx.drawText(textRenderer, label, 0, 0, m.on ? 0xFFFFFFFF : 0xFFD9D6E6, false);
-                ctx.getMatrices().pop();
-                y += ROW;
-            }
+        Ui.panel(ctx, x0, y0, W, H, 14, 0.94);
+        sidebar(ctx, mx, my, rgb, accent);
+        top(ctx, mx, my, rgb, accent);
+        if (page == Page.WAYPOINTS && query.isEmpty()) waypoints(ctx, mx, my, accent);
+        else if (page == Page.CONFIGS && query.isEmpty()) configs(ctx, mx, my, rgb);
+        else grid(ctx, mx, my, rgb, accent);
+        if (open != null) {
+            spots.clear();
+            settings(ctx);
         }
-
-        int tipY = Math.max(1, top - 68);
-        if (searching) {
-            center(ctx, Ui.text((en ? "Search: " : "Поиск: ") + query + "_"), vw / 2, tipY, 0xFFFFFFFF);
-        } else if (tip != null && !en) {
-            center(ctx, Ui.text(tip), vw / 2, tipY, 0xFFFFFFFF);
-        }
-
-        boolean over = open == null && in(mx, my, vw / 2 - 64, buttonY, 128, 20);
-        Ui.panel(ctx, vw / 2 - 64, buttonY, 128, 20, 10, over ? 1 : 0.88);
-        Text editor = Ui.text(en ? "HUD editor" : "Редактор HUD");
-        int ew = textRenderer.getWidth(editor) + 16;
-        Ui.icon(ctx, "pencil", vw / 2 - ew / 2, buttonY + 5, 10, 0xFFFFFFFF);
-        ctx.drawText(textRenderer, editor, vw / 2 - ew / 2 + 16, buttonY + 6, 0xFFFFFFFF, false);
-
-        Text hint = Ui.text(en ? "Ctrl+F - search      LMB toggle      RMB settings" : "Ctrl+F - поиск      ЛКМ включить      ПКМ настройки");
-        int half = textRenderer.getWidth(hint) / 2 + 36, fy = buttonY + 25;
-        Ui.panel(ctx, vw / 2 - half, fy, half * 2, 18, 9, 0.88);
-        center(ctx, hint, vw / 2, fy + 5, 0xFFE4E0F2);
-        Ui.slashes(ctx, vw / 2 - half + 9, fy + 5, 8, accent);
-        Ui.slashes(ctx, vw / 2 + half - 28, fy + 5, 8, accent);
-
-        if (open != null) settings(ctx);
         ctx.getMatrices().pop();
     }
 
-    private void center(DrawContext ctx, Text text, int cx, int y, int color) {
-        ctx.drawText(textRenderer, text, cx - textRenderer.getWidth(text) / 2, y, color, false);
+    private void sidebar(DrawContext ctx, int mx, int my, int rgb, int accent) {
+        Ui.round(ctx, x0 + 4, y0 + 4, SIDE - 6, H - 8, 11, 0x8007040F);
+        Ui.icon(ctx, "crown", x0 + 14, y0 + 15, 17, accent);
+        ctx.drawText(textRenderer, Ui.bold("Mihuil Visuals"), x0 + 38, y0 + 20, accent, false);
+        side(ctx, mx, my, "Render", "gear", y0 + 48, Page.RENDER, rgb);
+        side(ctx, mx, my, "Interface", "star", y0 + 72, Page.INTERFACE, rgb);
+        section(ctx, "Other", y0 + 108);
+        side(ctx, mx, my, "Utility", "swords", y0 + 122, Page.UTILITY, rgb);
+        section(ctx, "Client", y0 + 158);
+        side(ctx, mx, my, "Themes", "pencil", y0 + 172, Page.THEMES, rgb);
+        side(ctx, mx, my, "Waypoints", "target", y0 + 196, Page.WAYPOINTS, rgb);
+        side(ctx, mx, my, "Configs", "cube", y0 + 220, Page.CONFIGS, rgb);
+        int y = y0 + H - 36;
+        boolean hover = in(mx, my, x0 + 10, y, SIDE - 18, 24);
+        Ui.round(ctx, x0 + 10, y, SIDE - 18, 24, 7, Ui.alpha(Ui.mix(rgb, 0x1A0940, 0.45), hover ? 1 : 0.8));
+        Ui.icon(ctx, "pencil", x0 + 18, y + 7, 10, 0xFFFFFFFF);
+        ctx.drawText(textRenderer, Ui.bold(en() ? "HUD editor" : "Редактор HUD"), x0 + 34, y + 8, 0xFFFFFFFF, false);
+        spot(x0 + 10, y, SIDE - 18, 24, this::editor);
     }
 
-    private void header(DrawContext ctx) {
-        int accent = Palette.argb(0, 255), rgb = Palette.rgb(0), cx = vw / 2, y = top - 40;
-        Ui.panel(ctx, cx - 165, y + 2, 330, 32, 16, 0.9);
-        int lineY = y + 18;
-        ctx.fill(left, lineY, cx - 170, lineY + 1, Ui.alpha(rgb, 0.45));
-        ctx.fill(cx + 170, lineY, vw - left, lineY + 1, Ui.alpha(rgb, 0.45));
-        Ui.slashes(ctx, cx - 150, y + 12, 12, accent);
-        Ui.slashes(ctx, cx + 128, y + 12, 12, accent);
-
-        Text first = Ui.title("Mihuil "), second = Ui.title("Visuals");
-        int textW = textRenderer.getWidth(first) + textRenderer.getWidth(second);
-        int start = cx - (textW + 44) / 2;
-        Ui.panel(ctx, start, y, 34, 36, 9, 1);
-        Ui.round(ctx, start + 3, y + 3, 28, 30, 7, 0xFF000000 | Ui.mix(rgb, 0xFFFFFF, 0.18), 0xFF000000 | Ui.mix(rgb, 0x2A0A66, 0.3));
-        Ui.icon(ctx, "crown", start + 7, y - 16, 20, accent);
-        Text m = Ui.title("M");
-        ctx.drawText(textRenderer, m, start + 17 - textRenderer.getWidth(m) / 2, y + 13, 0xFFFFFFFF, false);
-        ctx.drawText(textRenderer, first, start + 44, y + 13, 0xFFFFFFFF, false);
-        ctx.drawText(textRenderer, second, start + 44 + textRenderer.getWidth(first), y + 13, accent, false);
+    private void section(DrawContext ctx, String name, int y) {
+        ctx.drawText(textRenderer, Ui.text(name), x0 + 16, y, MUTED, false);
+        int from = x0 + 22 + textRenderer.getWidth(Ui.text(name));
+        ctx.fill(from, y + 4, x0 + SIDE - 12, y + 5, 0x24FFFFFF);
     }
 
-    private int panelX() { return vw / 2 - 90; }
-    private int panelH() { return 30 + Math.max(1, open.settings.size()) * 20; }
+    private void side(DrawContext ctx, int mx, int my, String name, String icon, int y, Page target, int rgb) {
+        boolean active = page == target && query.isEmpty(), hover = in(mx, my, x0 + 10, y, SIDE - 18, 21);
+        if (active) Ui.round(ctx, x0 + 10, y, SIDE - 18, 21, 6, Ui.alpha(Ui.mix(rgb, 0x10061F, 0.65), 1));
+        else if (hover) Ui.round(ctx, x0 + 10, y, SIDE - 18, 21, 6, 0x1CFFFFFF);
+        Ui.icon(ctx, icon, x0 + 19, y + 5, 11, 0xFF000000 | rgb);
+        ctx.drawText(textRenderer, Ui.text(name), x0 + 38, y + 7, active ? 0xFF000000 | Ui.mix(rgb, 0xFFFFFF, 0.35) : TEXT, false);
+        spot(x0 + 10, y, SIDE - 18, 21, () -> {
+            page = target;
+            scroll = 0;
+            query = "";
+        });
+    }
+
+    private void top(DrawContext ctx, int mx, int my, int rgb, int accent) {
+        int x = x0 + SIDE + 8, y = y0 + 10;
+        Ui.round(ctx, x, y, 84, 22, 7, onlyEnabled ? Ui.alpha(Ui.mix(rgb, 0x10061F, 0.55), 1) : 0x22FFFFFF);
+        Text view = Ui.text("Activity view");
+        ctx.drawText(textRenderer, view, x + 42 - textRenderer.getWidth(view) / 2, y + 7, onlyEnabled ? 0xFFFFFFFF : MUTED, false);
+        if (onlyEnabled) ctx.fill(x + 12, y + 20, x + 72, y + 22, accent);
+        spot(x, y, 84, 22, () -> {
+            onlyEnabled = !onlyEnabled;
+            scroll = 0;
+        });
+        String name = page.name().charAt(0) + page.name().substring(1).toLowerCase(Locale.ROOT);
+        Ui.round(ctx, x + 90, y, textRenderer.getWidth(Ui.text(name)) + 34, 22, 7, 0x22FFFFFF);
+        Ui.icon(ctx, "gear", x + 98, y + 6, 10, accent);
+        ctx.drawText(textRenderer, Ui.text(name), x + 114, y + 7, TEXT, false);
+
+        int sx = x0 + W - 138;
+        Ui.round(ctx, sx, y, 128, 22, 7, 0x22FFFFFF);
+        if (!query.isEmpty()) Ui.ring(ctx, sx, y, 128, 22, 7, 0, 2, accent);
+        Text search = Ui.text(query.isEmpty() ? (en() ? "Search" : "Поиск") : query + "_");
+        ctx.drawText(textRenderer, search, sx + 9, y + 7, query.isEmpty() ? MUTED : TEXT, false);
+        Ui.icon(ctx, "search", sx + 111, y + 6, 10, accent);
+    }
+
+    private void grid(DrawContext ctx, int mx, int my, int rgb, int accent) {
+        List<Module> list = cards();
+        int rows = (list.size() + 1) / 2;
+        scroll = Math.max(0, Math.min(scroll, rows - ROWS));
+        int gx = x0 + SIDE + 8, gy = y0 + 40;
+        for (int i = scroll * 2; i < Math.min(list.size(), (scroll + ROWS) * 2); i++) {
+            card(ctx, list.get(i), gx + i % 2 * (CARD_W + 8), gy + (i / 2 - scroll) * STEP, mx, my, rgb, accent);
+        }
+        if (list.isEmpty()) ctx.drawText(textRenderer, Ui.text(en() ? "Nothing here" : "Ничего нет"), gx + 8, gy + 10, MUTED, false);
+        if (rows > ROWS) {
+            int track = ROWS * STEP - 6, thumb = track * ROWS / rows;
+            int ty = gy + (track - thumb) * scroll / (rows - ROWS);
+            Ui.round(ctx, x0 + W - 7, ty, 3, thumb, 1, accent);
+        }
+    }
+
+    private void card(DrawContext ctx, Module m, int x, int y, int mx, int my, int rgb, int accent) {
+        boolean hover = open == null && in(mx, my, x, y, CARD_W, CARD_H);
+        Ui.round(ctx, x, y, CARD_W, CARD_H, 9, Ui.alpha(Ui.mix(0x140D24, rgb, hover ? 0.2 : 0.07), 0.95));
+        Ui.ring(ctx, x, y, CARD_W, CARD_H, 9, 0, 1, Ui.alpha(rgb, m.on || hover ? 0.55 : 0.18));
+        Ui.icon(ctx, m.icon, x + 10, y + 11, 14, accent);
+        fitted(ctx, Ui.bold(m.en), x + 33, y + 7, 90, TEXT);
+        if (Modules.CLICK_GUI.get("Описания").index() == 0) description(ctx, en() ? m.ru : m.about, x + 33, y + 22);
+
+        boolean toggle = !settingsOnly(m);
+        if (toggle) {
+            String key = binding == m ? "..." : keyName(m.key);
+            Text label = Ui.text(key);
+            int kx = x + CARD_W - 40 - textRenderer.getWidth(label);
+            ctx.drawText(textRenderer, label, kx, y + 8, binding == m ? accent : MUTED, false);
+            spot(kx - 4, y + 3, textRenderer.getWidth(label) + 8, 16, () -> binding = m);
+            int tx = x + CARD_W - 32;
+            Ui.round(ctx, tx, y + 12, 24, 12, 6, m.on ? Ui.alpha(Ui.mix(rgb, 0x2A0A66, 0.15), 1) : 0xFF2A2538);
+            Ui.round(ctx, tx + (m.on ? 14 : 2), y + 14, 8, 8, 4, m.on ? 0xFFFFFFFF : 0xFF8F89A8);
+        } else {
+            Ui.icon(ctx, "right", x + CARD_W - 20, y + 13, 10, accent);
+        }
+        spots.add(new Spot(x, y, CARD_W, CARD_H, () -> {
+            if (!toggle) open = m;
+            else toggle(m);
+        }, () -> open = m));
+    }
+
+    /** Текст, который сжимается, если не помещается. */
+    private void fitted(DrawContext ctx, Text text, int x, int y, int room, int color) {
+        int length = textRenderer.getWidth(text);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        if (length > room) {
+            float k = Math.max(0.7f, (float) room / length);
+            ctx.getMatrices().scale(k, k, 1);
+        }
+        ctx.drawText(textRenderer, text, 0, 0, color, false);
+        ctx.getMatrices().pop();
+    }
+
+    /** Описание одним мелким размером; длинное обрезается. */
+    private void description(DrawContext ctx, String text, int x, int y) {
+        int room = (int) (138 / 0.82f);
+        if (textRenderer.getWidth(Ui.text(text)) > room) {
+            while (!text.isEmpty() && textRenderer.getWidth(Ui.text(text + "…")) > room) text = text.substring(0, text.length() - 1);
+            text = text.stripTrailing() + "…";
+        }
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale(0.82f, 0.82f, 1);
+        ctx.drawText(textRenderer, Ui.text(text), 0, 0, MUTED, false);
+        ctx.getMatrices().pop();
+    }
+
+    static String keyName(int key) {
+        if (key == 0) return "none";
+        return InputUtil.fromKeyCode(key, 0).getLocalizedText().getString().toUpperCase(Locale.ROOT);
+    }
+
+    private void toggle(Module m) {
+        m.on = !m.on;
+        Config.save();
+        Notify.show(m.en + (m.on ? " — включено" : " — выключено"));
+        sound(m.on ? 1.3f : 1f);
+    }
+
+    private void sound(float pitch) {
+        if (Modules.GUI_SOUNDS.on) client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, pitch));
+    }
+
+    private void button(DrawContext ctx, int x, int y, int w, String text, int mx, int my, int rgb, boolean active, Runnable action) {
+        boolean hover = in(mx, my, x, y, w, 24);
+        Ui.round(ctx, x, y, w, 24, 7, Ui.alpha(Ui.mix(rgb, 0x1A0940, 0.45), active || hover ? 1 : 0.55));
+        Text label = Ui.bold(text);
+        ctx.drawText(textRenderer, label, x + (w - textRenderer.getWidth(label)) / 2, y + 8, 0xFFFFFFFF, false);
+        spot(x, y, w, 24, action);
+    }
+
+    private void waypoints(DrawContext ctx, int mx, int my, int accent) {
+        int x = x0 + SIDE + 8, y = y0 + 42, rgb = Palette.rgb(0);
+        if (client.player == null) {
+            ctx.drawText(textRenderer, Ui.text(en() ? "Join a world to add points" : "Зайдите в мир, чтобы ставить метки"), x + 8, y + 8, MUTED, false);
+            return;
+        }
+        button(ctx, x, y, 200, en() ? "Add point here" : "Поставить метку здесь", mx, my, rgb, false, () -> {
+            Waypoints.add();
+            scroll = 0;
+        });
+        List<Waypoints.Point> list = Waypoints.here();
+        scroll = Math.max(0, Math.min(scroll, list.size() - 7));
+        y += 30;
+        for (Waypoints.Point p : list.subList(scroll, Math.min(list.size(), scroll + 7))) {
+            Ui.round(ctx, x, y, 424, 30, 8, 0xF2140D24);
+            Ui.icon(ctx, "target", x + 10, y + 9, 12, accent);
+            ctx.drawText(textRenderer, Ui.bold(p.name()), x + 30, y + 11, TEXT, false);
+            ctx.drawText(textRenderer, Ui.text(p.x() + "  " + p.y() + "  " + p.z()), x + 150, y + 11, MUTED, false);
+            ctx.drawText(textRenderer, Ui.text(en() ? "Delete" : "Удалить"), x + 370, y + 11, 0xFFFF7A8A, false);
+            spot(x + 362, y + 4, 58, 22, () -> Waypoints.remove(p));
+            y += 36;
+        }
+    }
+
+    private void configs(DrawContext ctx, int mx, int my, int rgb) {
+        int x = x0 + SIDE + 8, y = y0 + 48;
+        int current = Modules.CONFIG.get("Профиль").index();
+        ctx.drawText(textRenderer, Ui.text(en() ? "Settings are saved into the selected profile" : "Настройки сохраняются в выбранный профиль"), x + 4, y, MUTED, false);
+        for (int i = 0; i < 3; i++) {
+            int slot = i;
+            button(ctx, x + i * 144, y + 16, 136, (en() ? "Profile " : "Профиль ") + (i + 1), mx, my, rgb, current == i, () -> {
+                Config.save();
+                Modules.CONFIG.get("Профиль").set(slot);
+                Config.load(slot);
+                Config.save();
+                Notify.show((en() ? "Profile " : "Профиль ") + (slot + 1));
+            });
+        }
+    }
+
+    private int panelH() { return 32 + Math.max(1, open.settings.size()) * 20; }
+    private int panelX() { return vw / 2 - 100; }
     private int panelY() { return (vh - panelH()) / 2; }
 
     private void settings(DrawContext ctx) {
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0, 0, 300);
         int x = panelX(), y = panelY(), rgb = Palette.rgb(0);
-        ctx.fill(0, 0, vw + 1, vh + 1, 0x80000000);
-        Ui.panel(ctx, x, y, 180, panelH(), 9, 0.97);
-        ctx.fill(x + 3, y + 21, x + 177, y + 22, Ui.alpha(rgb, 0.6));
-        ctx.drawText(textRenderer, Ui.bold(open.en), x + 9, y + 8, 0xFFFFFFFF, false);
-        ctx.drawTextWithShadow(textRenderer, "✕", x + 166, y + 8, 0xFF8B90B3);
+        ctx.fill(0, 0, vw + 1, vh + 1, 0x90000000);
+        Ui.panel(ctx, x, y, 200, panelH(), 10, 0.98);
+        ctx.drawText(textRenderer, Ui.bold(open.en), x + 10, y + 9, 0xFFFFFFFF, false);
+        ctx.drawTextWithShadow(textRenderer, "✕", x + 186, y + 9, MUTED);
         int row = y + 26;
-        if (open.settings.isEmpty()) ctx.drawTextWithShadow(textRenderer, Ui.text(Modules.english() ? "No settings" : "Нет настроек"), x + 9, row + 4, 0xFF8B90B3);
+        if (open.settings.isEmpty()) ctx.drawText(textRenderer, Ui.text(en() ? "No settings" : "Нет настроек"), x + 10, row + 5, MUTED, false);
         for (Setting s : open.settings) {
-            ctx.fill(x + 6, row, x + 174, row + 17, 0x30FFFFFF);
+            Ui.round(ctx, x + 6, row, 188, 17, 5, 0x22FFFFFF);
             if (s.type == Setting.Type.NUMBER) {
-                ctx.fill(x + 6, row, x + 6 + (int) (168 * (s.value - s.min) / (s.max - s.min)), row + 17, Ui.alpha(rgb, 0.55));
+                int fill = (int) (188 * (s.value - s.min) / (s.max - s.min));
+                if (fill > 4) Ui.round(ctx, x + 6, row, fill, 17, 5, Ui.alpha(rgb, 0.55));
             }
-            if (s.type == Setting.Type.COLOR) ctx.fill(x + 158, row + 3, x + 170, row + 14, Palette.argb(s.index(), 255));
-            ctx.drawText(textRenderer, Ui.text((Modules.english() ? s.en : s.ru) + ": " + s.display()), x + 11, row + 5, 0xFFFFFFFF, false);
+            if (s.type == Setting.Type.COLOR) Ui.round(ctx, x + 176, row + 3, 12, 11, 3, Palette.argb(s.index(), 255));
+            ctx.drawText(textRenderer, Ui.text((en() ? s.en : s.ru) + ": " + s.display()), x + 11, row + 5, 0xFFFFFFFF, false);
             row += 20;
         }
         ctx.getMatrices().pop();
+    }
+
+    private void spot(int x, int y, int w, int h, Runnable action) {
+        spots.add(new Spot(x, y, w, h, action, action));
+    }
+
+    private static boolean in(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    private void editor() {
+        Config.save();
+        client.setScreen(new HudEditor());
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         layout();
         double mx = mouseX / zoom, my = mouseY / zoom;
+        if (binding != null && button > 1) {
+            binding = null;
+            return true;
+        }
         if (open != null) {
             int x = panelX(), y = panelY();
-            if (!in(mx, my, x, y, 180, panelH()) || my < y + 20 && mx > x + 160) {
+            if (!in(mx, my, x, y, 200, panelH()) || my < y + 22 && mx > x + 178) {
                 open = null;
                 Config.save();
                 return true;
@@ -210,42 +351,24 @@ public class MenuScreen extends Screen {
                     dragging = s;
                     drag(mx);
                 } else {
-                    int profile = Modules.CONFIG.get("Профиль").index();
-                    if (open == Modules.CONFIG) Config.save(); // сохраняем прежний профиль
                     int n = s.options.length;
                     s.set((s.index() + (button == 1 ? n - 1 : 1)) % n);
-                    if (open == Modules.CONFIG && s.index() != profile) Config.load(s.index());
                     Config.save();
                 }
             }
             return true;
         }
-        if (in(mx, my, vw / 2 - 64, buttonY, 128, 20)) {
-            Config.save();
-            client.setScreen(new HudEditor());
+        // мелкие области (бинд) добавляются раньше своей карточки и имеют приоритет
+        for (Spot s : spots) {
+            if (!in(mx, my, s.x(), s.y(), s.w(), s.h())) continue;
+            (button == 1 ? s.right() : s.left()).run();
             return true;
-        }
-        for (Module.Category c : Module.Category.values()) {
-            int x = left + c.ordinal() * (COL + GAP), y = top + HEAD;
-            for (Module m : column(c)) {
-                if (in(mx, my, x, y, COL, ROW)) {
-                    if (button == 1 || alwaysSettings(m)) {
-                        open = m;
-                    } else {
-                        m.on = !m.on;
-                        Config.save();
-                    }
-                    if (Modules.GUI_SOUNDS.on) client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, m.on ? 1.3f : 1f));
-                    return true;
-                }
-                y += ROW;
-            }
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private void drag(double mx) {
-        dragging.set(dragging.min + (mx - panelX() - 6) / 168 * (dragging.max - dragging.min));
+        dragging.set(dragging.min + (mx - panelX() - 6) / 188 * (dragging.max - dragging.min));
     }
 
     @Override
@@ -260,31 +383,43 @@ public class MenuScreen extends Screen {
         dragging = null;
         return super.mouseReleased(mx, my, button);
     }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
+        if (open == null && vertical != 0) scroll = Math.max(0, scroll - (int) Math.signum(vertical));
+        return true;
+    }
+
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
-        if (open == null && key == org.lwjgl.glfw.GLFW.GLFW_KEY_F && hasControlDown()) {
-            searching = !searching;
+        if (binding != null) {
+            binding.key = key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE ? 0 : key;
+            binding = null;
+            Config.save();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE && open != null) {
+            open = null;
+            Config.save();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE && !query.isEmpty()) {
             query = "";
             return true;
         }
-        if (searching) {
-            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
-                searching = false;
-                query = "";
-                return true;
-            }
-            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE && !query.isEmpty()) {
-                query = query.substring(0, query.length() - 1);
-                return true;
-            }
+        if (key == GLFW.GLFW_KEY_BACKSPACE && !query.isEmpty()) {
+            query = query.substring(0, query.length() - 1);
+            scroll = 0;
+            return true;
         }
         return super.keyPressed(key, scan, modifiers);
     }
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
-        if (searching && query.length() < 24) {
+        if (open == null && binding == null && query.length() < 20 && (chr != ' ' || !query.isEmpty())) {
             query += chr;
+            scroll = 0;
             return true;
         }
         return super.charTyped(chr, modifiers);

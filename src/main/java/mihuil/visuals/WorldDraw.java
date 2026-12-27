@@ -64,9 +64,40 @@ final class WorldDraw {
         for (PlayerEntity p : mc.world.getPlayers()) {
             if (p != mc.player && !p.isInvisible() && Friends.is(p)) circle(e, lines, p.getLerpedPos(delta).add(0, 0.05, 0), 0.6, Modules.FRIENDS.color());
         }
+        for (Effects.Bubble j : Effects.JUMPS) {
+            double progress = Math.min(1, (Effects.ticks - j.born() + delta) / Modules.JUMP_CIRCLE.num("Время"));
+            int c = Palette.argb(Modules.JUMP_CIRCLE.get("Цвет").index(), (int) (255 * (1 - progress)));
+            double r = Modules.JUMP_CIRCLE.num("Размер") * Math.sqrt(progress);
+            circle(e, lines, j.pos().add(0, 0.05, 0), r, c);
+            circle(e, lines, j.pos().add(0, 0.05, 0), r * 0.85, c);
+        }
+        for (Effects.Bubble drop : Effects.RIPPLES) {
+            double progress = Math.min(1, (Effects.ticks - drop.born() + delta) / 12);
+            circle(e, lines, drop.pos(), 0.05 + progress * 0.35,
+                    Palette.argb(Modules.WET_FLOOR.get("Цвет").index(), (int) (170 * (1 - progress))));
+        }
+        for (Waypoints.Point p : Waypoints.here()) {
+            Vec3d base = new Vec3d(p.x() + 0.5, p.y(), p.z() + 0.5);
+            line(e, lines, base, base.add(0, 40, 0), 0xFF000000 | Palette.rgb(0));
+        }
         if (Modules.CAPE.on && third) cape(ctx, e, delta, me);
+        if (Modules.SKY_SHADER.on) aurora(ctx, e, cam, delta);
         matrices.pop();
 
+        for (Waypoints.Point p : Waypoints.here()) {
+            Vec3d to = new Vec3d(p.x() + 0.5, p.y() + 1.6, p.z() + 0.5).subtract(cam);
+            double distance = to.length();
+            if (distance < 4) continue; // вплотную подпись закрыла бы экран
+            Vec3d at = distance > 12 ? to.multiply(12 / distance) : to; // дальние подписи держим рядом, чтобы читались
+            String label = p.name() + "  " + (int) distance + " м";
+            matrices.push();
+            matrices.translate(at.x, at.y, at.z);
+            matrices.multiply(ctx.camera().getRotation());
+            matrices.scale(0.025f, -0.025f, 0.025f);
+            mc.textRenderer.draw(label, -mc.textRenderer.getWidth(label) / 2f, 0, 0xFFFFFFFF, true,
+                    matrices.peek().getPositionMatrix(), ctx.consumers(), TextRenderer.TextLayerType.SEE_THROUGH, 0x60000000, 0xF000F0);
+            matrices.pop();
+        }
         for (Effects.Floating n : Effects.NUMBERS) {
             double up = (Effects.ticks - n.born() + delta) * 0.02;
             matrices.push();
@@ -76,6 +107,31 @@ final class WorldDraw {
             mc.textRenderer.draw(n.text(), -mc.textRenderer.getWidth(n.text()) / 2f, 0, Modules.DAMAGE.color(), true,
                     matrices.peek().getPositionMatrix(), ctx.consumers(), TextRenderer.TextLayerType.NORMAL, 0, 0xF000F0);
             matrices.pop();
+        }
+    }
+
+    /** Ленты сияния высоко над камерой. */
+    private static void aurora(WorldRenderContext ctx, MatrixStack.Entry e, Vec3d cam, float delta) {
+        var world = MinecraftClient.getInstance().world;
+        long day = world.getTimeOfDay() % 24000;
+        if (Modules.SKY_SHADER.get("Когда").index() == 0 && (day < 13000 || day > 23000)) return;
+        VertexConsumer q = ctx.consumers().getBuffer(RenderLayer.getDebugQuads());
+        double time = (world.getTime() + delta) * 0.012, strength = Modules.SKY_SHADER.num("Яркость");
+        int base = Palette.rgb(Modules.SKY_SHADER.get("Цвет").index());
+        for (int band = 0; band < 3; band++) {
+            int color = band == 1 ? 0x8B3DFF : base;
+            for (int i = -20; i < 20; i++) {
+                double x1 = i * 5, x2 = x1 + 5;
+                double z1 = -60 + band * 28 + Math.sin(time + i * 0.35 + band * 2) * 9;
+                double z2 = -60 + band * 28 + Math.sin(time + (i + 1) * 0.35 + band * 2) * 9;
+                double y = cam.y + 48 + band * 4;
+                int bottom = Ui.alpha(color, strength * (0.6 + 0.4 * Math.sin(time * 2 + i * 0.7)) * (1 - Math.abs(i) / 22.0));
+                int top = color & 0xFFFFFF;
+                q.vertex(e, (float) (cam.x + x1), (float) y, (float) (cam.z + z1)).color(bottom);
+                q.vertex(e, (float) (cam.x + x2), (float) y, (float) (cam.z + z2)).color(bottom);
+                q.vertex(e, (float) (cam.x + x2), (float) y + 16, (float) (cam.z + z2 - 4)).color(top);
+                q.vertex(e, (float) (cam.x + x1), (float) y + 16, (float) (cam.z + z1 - 4)).color(top);
+            }
         }
     }
 

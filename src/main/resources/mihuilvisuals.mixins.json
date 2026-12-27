@@ -13,7 +13,17 @@
     "TextVisitFactoryMixin",
     "EndCrystalRendererMixin",
     "ItemEntityRendererMixin",
-    "SplashOverlayMixin"
+    "SplashOverlayMixin",
+    "InGameHudMixin",
+    "InGameOverlayMixin",
+    "LivingRendererMixin",
+    "EntityMixin",
+    "CameraMixin",
+    "HandledScreenMixin",
+    "ClientPlayerMixin",
+    "InteractionMixin",
+    "NetworkMixin",
+    "GameMenuMixin"
   ],
   "injectors": {
     "defaultRequire": 0

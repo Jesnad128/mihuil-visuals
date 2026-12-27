@@ -45,8 +45,13 @@ final class Hud {
     static final Element XYZ = new Element("xyz", "Координаты", 0.008, 0.195);
     static final Element ISLAND = new Element("island", "Dynamic Island", 0.5, 0.012);
     static final Element KEYS = new Element("keys", "Клавиши", 0.01, 0.96);
-    static final Element ARMOR = new Element("armor", "Броня", 0.98, 0.8);
-    static final List<Element> ELEMENTS = List.of(WATERMARK, FPS, XYZ, ISLAND, KEYS, ARMOR);
+    static final Element ARMOR = new Element("armor", "Броня", 0.99, 0.72);
+    static final Element POTIONS = new Element("potions", "Зелья", 0.99, 0.16);
+    static final Element COOLDOWNS = new Element("cooldowns", "Перезарядки", 0.99, 0.45);
+    static final Element TARGET = new Element("target", "Цель", 0.5, 0.68);
+    static final Element INVENTORY = new Element("inventory", "Инвентарь", 0.99, 0.99);
+    static final Element BINDS = new Element("binds", "Бинды", 0.008, 0.45);
+    static final List<Element> ELEMENTS = List.of(WATERMARK, FPS, XYZ, ISLAND, KEYS, ARMOR, POTIONS, COOLDOWNS, TARGET, INVENTORY, BINDS);
 
     static float scale() {
         return (float) Modules.GLOBALS.num("Размер HUD");
@@ -58,7 +63,7 @@ final class Hud {
 
     static void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options.hudHidden || mc.currentScreen instanceof HudEditor) return;
+        if (mc.player == null || mc.options.hudHidden || mc.currentScreen instanceof HudEditor || mc.currentScreen instanceof MenuScreen) return;
         if (Modules.BAD_TRIP.on) {
             float hue = (float) (System.currentTimeMillis() / 4000.0 * Modules.BAD_TRIP.num("Скорость") % 1);
             int rgb = java.awt.Color.HSBtoRGB(hue, 0.8f, 1f) & 0xFFFFFF;
@@ -74,12 +79,11 @@ final class Hud {
         MinecraftClient mc = MinecraftClient.getInstance();
         float scale = scale();
         int width = (int) (ctx.getScaledWindowWidth() / scale), height = (int) (ctx.getScaledWindowHeight() / scale);
-        boolean info = Modules.INFO.on;
         List<Element> shown = new ArrayList<>();
         ctx.getMatrices().push();
         ctx.getMatrices().scale(scale, scale, 1);
-        if (info && Modules.INFO.get("Водяной знак").index() == 0) watermark(ctx, mc, place(WATERMARK, shown, width, height, logoWidth(mc), 22));
-        if (info && Modules.INFO.get("FPS и XYZ").index() == 0) {
+        if (Modules.WATERMARK.on) watermark(ctx, mc, place(WATERMARK, shown, width, height, logoWidth(mc), 22));
+        if (Modules.COORDS.on) {
             stat(ctx, mc, FPS, shown, width, height, "FPS", String.valueOf(mc.getCurrentFps()));
             stat(ctx, mc, XYZ, shown, width, height, "XYZ",
                     mc.player.getBlockX() + "  " + mc.player.getBlockY() + "  " + mc.player.getBlockZ());
@@ -91,8 +95,9 @@ final class Hud {
             Ui.panel(ctx, e.x, e.y, e.w, e.h, 9, opacity());
             ctx.drawCenteredTextWithShadow(mc.textRenderer, text, e.x + e.w / 2, e.y + 5, TEXT);
         }
-        if (info && Modules.INFO.get("Клавиши").index() == 0) keys(ctx, mc, place(KEYS, shown, width, height, 64, 64));
+        if (Modules.KEYSTROKES.on) keys(ctx, mc, place(KEYS, shown, width, height, 64, 64));
         if (Modules.ARMOR.on) armor(ctx, mc, shown, width, height, editing);
+        HudPanels.draw(ctx, mc, shown, width, height, editing, opacity());
         ctx.getMatrices().pop();
         return shown;
     }

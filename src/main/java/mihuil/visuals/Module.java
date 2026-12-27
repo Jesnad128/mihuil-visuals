@@ -3,12 +3,15 @@ package mihuil.visuals;
 import java.util.List;
 
 public final class Module {
-    public enum Category { VISUAL, WORLD, PARTICLES, UTILS, CLIENT }
+    public enum Category { RENDER, INTERFACE, UTILITY, CLIENT }
 
     public final String id, ru, en;
     public final Category category;
     public final List<Setting> settings;
     public boolean on;
+    /** Клавиша включения (код GLFW), 0 — не назначена. */
+    int key;
+    String about = "", icon = "gear";
 
     Module(Category category, String id, String ru, String en, Setting... settings) {
         this.category = category;
