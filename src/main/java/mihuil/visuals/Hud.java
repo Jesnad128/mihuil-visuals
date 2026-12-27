@@ -187,7 +187,7 @@ final class Hud {
     }
 
     private static void key(DrawContext ctx, MinecraftClient mc, KeyBinding k, String name, int x, int y, int w) {
-        if (k.isPressed()) Ui.rounded(ctx, x, y, w, 20, 5, Palette.argb(0, 220));
+        if (k.isPressed()) Ui.cut(ctx, x, y, w, 20, 5, Palette.argb(0, 220));
         else Ui.panel(ctx, x, y, w, 20, 5, opacity());
         ctx.drawCenteredTextWithShadow(mc.textRenderer, name, x + w / 2, y + 6, TEXT);
     }
