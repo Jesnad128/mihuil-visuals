@@ -13,18 +13,18 @@ final class Shots {
     static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.getOverlay() != null) {
-                if (++loading % 8 == 0 && loading <= 40) shot(mc, "loading" + loading + ".png");
-                return;
+                                return;
             }
             ready++;
-            if (ready == 20) {
+            if (ready == 40) shot(mc, "title.png");
+            if (ready == 50) {
                 Modules.CHINA_HAT.on = Modules.CAPE.on = Modules.KILL.on = true;
                 mc.setScreen(new MenuScreen());
             }
-            if (ready == 60) shot(mc, "menu.png");
-            if (ready == 70) mc.setScreen(new Preview());
-            if (ready == 100) shot(mc, "hud.png");
-            if (ready == 120) mc.scheduleStop();
+            if (ready == 90) shot(mc, "menu.png");
+            if (ready == 100) mc.setScreen(new Preview());
+            if (ready == 130) shot(mc, "hud.png");
+            if (ready == 150) mc.scheduleStop();
         });
     }
 

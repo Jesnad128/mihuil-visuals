@@ -77,7 +77,8 @@ final class Modules {
     // Client
     static final Module INFO = add(CLIENT, "info", "Интерфейс", "Interface",
             mode("Водяной знак", "Watermark", 0, "Да", "Нет"), mode("FPS и XYZ", "FPS and XYZ", 0, "Да", "Нет"),
-            mode("Клавиши", "Keystrokes", 0, "Да", "Нет"));
+            mode("Клавиши", "Keystrokes", 0, "Да", "Нет"),
+            mode("Главное меню", "Main menu", 0, "Да", "Нет"));
     static final Module THEME = add(CLIENT, "theme", "Тема", "Theme", color(9));
     static final Module GUI_SOUNDS = add(CLIENT, "guisounds", "Звуки меню", "GuiSounds");
     static final Module LANGUAGE = add(CLIENT, "lang", "Язык", "Language", mode("Язык", "Language", 0, "Русский", "English"));

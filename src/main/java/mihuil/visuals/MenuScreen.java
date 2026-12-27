@@ -5,13 +5,12 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 
 /** Меню из пяти колонок. ЛКМ включает функцию, ПКМ открывает настройки. */
 public class MenuScreen extends Screen {
     private static final String[] TITLES = {"Visual", "World", "Particles", "Utils", "Client"};
-    private static final String[][] ICONS = {Ui.EYE, Ui.GLOBE, Ui.CUBE, Ui.SWORDS, Ui.GEAR};
-    private static final int ROW = 15, HEAD = 26, GAP = 8, COL = 112;
+    private static final String[] ICONS = {"eye", "cube", "star", "swords", "gear"};
+    private static final int ROW = 16, HEAD = 28, GAP = 8, COL = 112;
     private static final int PANELS = HEAD + 10 * ROW + 6;
     private Module open;
     private Setting dragging;
@@ -57,11 +56,11 @@ public class MenuScreen extends Screen {
     }
 
     private void layout() {
-        zoom = Math.min(1f, Math.min(width / 612f, height / 298f));
+        zoom = Math.min(1f, Math.min(width / 612f, height / 318f));
         vw = (int) (width / zoom);
         vh = (int) (height / zoom);
         left = (vw - COL * 5 - GAP * 4) / 2;
-        top = (vh - 276) / 2 + 54;
+        top = (vh - 296) / 2 + 58;
         buttonY = top + PANELS + 7;
     }
 
@@ -92,25 +91,25 @@ public class MenuScreen extends Screen {
         String tip = null;
         for (Module.Category c : Module.Category.values()) {
             int x = left + c.ordinal() * (COL + GAP);
-            Ui.panel(ctx, x, top, COL, PANELS, 7, 0.86);
-            Ui.icon(ctx, ICONS[c.ordinal()], x + 9, top + 7, accent);
-            ctx.drawTextWithShadow(textRenderer, Text.literal(TITLES[c.ordinal()]).formatted(Formatting.BOLD), x + 26, top + 9, 0xFFFFFFFF);
-            ctx.fill(x + 3, top + HEAD - 3, x + COL - 3, top + HEAD - 2, Ui.alpha(rgb, 0.6));
+            Ui.panel(ctx, x, top, COL, PANELS, 8, 0.88);
+            Ui.icon(ctx, ICONS[c.ordinal()], x + 9, top + 8, 13, accent);
+            ctx.drawText(textRenderer, Ui.bold(TITLES[c.ordinal()]), x + 27, top + 11, 0xFFFFFFFF, false);
             int y = top + HEAD;
             for (Module m : column(c)) {
                 boolean hover = open == null && in(mx, my, x, y, COL, ROW);
                 if (hover) tip = ABOUT.getOrDefault(m.id, "");
                 if (m.on) {
-                    Ui.cut(ctx, x + 3, y, COL - 6, ROW - 1, 3, Ui.alpha(rgb, hover ? 0.75 : 0.55));
-                    Ui.icon(ctx, Ui.CHECK, x + COL - 16, y + 4, 0xFFFFFFFF);
+                    Ui.round(ctx, x + 4, y + 1, COL - 8, ROW - 2, 4, Ui.alpha(Ui.mix(rgb, 0x2A0A66, 0.35), hover ? 1 : 0.85), Ui.alpha(Ui.mix(rgb, 0x2A0A66, 0.6), 0.85));
+                    Ui.icon(ctx, hover ? "right" : "down", x + COL - 17, y + 4, 9, 0xFFFFFFFF);
                 } else if (hover) {
-                    Ui.cut(ctx, x + 3, y, COL - 6, ROW - 1, 3, 0x28FFFFFF);
+                    Ui.round(ctx, x + 4, y + 1, COL - 8, ROW - 2, 4, 0x24FFFFFF);
                 }
-                int room = COL - (m.on ? 28 : 14), length = textRenderer.getWidth(m.en);
+                Text label = Ui.text(m.en);
+                int room = COL - (m.on ? 28 : 16), length = textRenderer.getWidth(label);
                 ctx.getMatrices().push();
-                ctx.getMatrices().translate(x + 8, y + 3, 0);
+                ctx.getMatrices().translate(x + 9, y + 4, 0);
                 if (length > room) ctx.getMatrices().scale((float) room / length, 1, 1); // длинное название сжимаем
-                ctx.drawTextWithShadow(textRenderer, m.en, 0, 0, m.on ? 0xFFFFFFFF : 0xFFC6C3D4);
+                ctx.drawText(textRenderer, label, 0, 0, m.on ? 0xFFFFFFFF : 0xFFD9D6E6, false);
                 ctx.getMatrices().pop();
                 y += ROW;
             }
@@ -118,59 +117,52 @@ public class MenuScreen extends Screen {
 
         int tipY = Math.max(2, top - 58);
         if (searching) {
-            ctx.drawCenteredTextWithShadow(textRenderer, (en ? "Search: " : "Поиск: ") + query + "_", vw / 2, tipY, 0xFFFFFFFF);
+            center(ctx, Ui.text((en ? "Search: " : "Поиск: ") + query + "_"), vw / 2, tipY, 0xFFFFFFFF);
         } else if (tip != null && !en) {
-            ctx.drawCenteredTextWithShadow(textRenderer, tip, vw / 2, tipY, 0xFFFFFFFF);
+            center(ctx, Ui.text(tip), vw / 2, tipY, 0xFFFFFFFF);
         }
 
-        boolean over = open == null && in(mx, my, vw / 2 - 62, buttonY, 124, 18);
-        Ui.panel(ctx, vw / 2 - 62, buttonY, 124, 18, 6, over ? 1 : 0.86);
-        String editor = en ? "HUD editor" : "Редактор HUD";
-        int ew = textRenderer.getWidth(editor) + 14;
-        Ui.icon(ctx, Ui.PENCIL, vw / 2 - ew / 2, buttonY + 4, 0xFFFFFFFF);
-        ctx.drawTextWithShadow(textRenderer, editor, vw / 2 - ew / 2 + 14, buttonY + 5, 0xFFFFFFFF);
+        boolean over = open == null && in(mx, my, vw / 2 - 64, buttonY, 128, 20);
+        Ui.panel(ctx, vw / 2 - 64, buttonY, 128, 20, 10, over ? 1 : 0.88);
+        Text editor = Ui.text(en ? "HUD editor" : "Редактор HUD");
+        int ew = textRenderer.getWidth(editor) + 16;
+        Ui.icon(ctx, "pencil", vw / 2 - ew / 2, buttonY + 5, 10, 0xFFFFFFFF);
+        ctx.drawText(textRenderer, editor, vw / 2 - ew / 2 + 16, buttonY + 6, 0xFFFFFFFF, false);
 
-        String hint = en ? "Ctrl+F - search    LMB: toggle    RMB: settings" : "Ctrl+F - поиск    ЛКМ: включить    ПКМ: настройки";
-        int half = textRenderer.getWidth(hint) / 2 + 34, fy = buttonY + 23;
-        Ui.panel(ctx, vw / 2 - half, fy, half * 2, 16, 6, 0.86);
-        ctx.drawCenteredTextWithShadow(textRenderer, hint, vw / 2, fy + 4, 0xFF000000 | Palette.rgb(0) | 0x606060);
-        Ui.slashes(ctx, vw / 2 - half + 8, fy + 4, 8, accent);
-        Ui.slashes(ctx, vw / 2 + half - 27, fy + 4, 8, accent);
+        Text hint = Ui.text(en ? "Ctrl+F - search      LMB toggle      RMB settings" : "Ctrl+F - поиск      ЛКМ включить      ПКМ настройки");
+        int half = textRenderer.getWidth(hint) / 2 + 36, fy = buttonY + 25;
+        Ui.panel(ctx, vw / 2 - half, fy, half * 2, 18, 9, 0.88);
+        center(ctx, hint, vw / 2, fy + 5, 0xFFE4E0F2);
+        Ui.slashes(ctx, vw / 2 - half + 9, fy + 5, 8, accent);
+        Ui.slashes(ctx, vw / 2 + half - 28, fy + 5, 8, accent);
 
         if (open != null) settings(ctx);
         ctx.getMatrices().pop();
     }
 
-    private void header(DrawContext ctx) {
-        int accent = Palette.argb(0, 255), rgb = Palette.rgb(0), cx = vw / 2, y = top - 40;
-        Ui.panel(ctx, cx - 160, y + 3, 320, 30, 9, 0.88);
-        int lineY = y + 18;
-        ctx.fill(left, lineY, cx - 164, lineY + 1, Ui.alpha(rgb, 0.6));
-        ctx.fill(cx + 164, lineY, vw - left, lineY + 1, Ui.alpha(rgb, 0.6));
-        Ui.slashes(ctx, cx - 148, y + 12, 12, accent);
-        Ui.slashes(ctx, cx + 126, y + 12, 12, accent);
-
-        Text first = Text.literal("Mihuil ").formatted(Formatting.BOLD), second = Text.literal("Visuals").formatted(Formatting.BOLD);
-        int textW = (textRenderer.getWidth(first) + textRenderer.getWidth(second)) * 2;
-        int start = cx - (textW + 44) / 2;
-        Ui.panel(ctx, start, y, 34, 36, 7, 1);
-        Ui.cut(ctx, start + 3, y + 4, 28, 28, 5, accent);
-        Ui.icon(ctx, Ui.CROWN, start + 13, y - 7, accent);
-        ctx.getMatrices().push();
-        ctx.getMatrices().translate(start + 8, y + 10, 0);
-        ctx.getMatrices().scale(2, 2, 1);
-        Ui.icon(ctx, Ui.LETTER_M, 0, 0, 0xFFFFFFFF);
-        ctx.getMatrices().pop();
-        big(ctx, first, start + 44, y + 11, 0xFFFFFFFF);
-        big(ctx, second, start + 44 + textRenderer.getWidth(first) * 2, y + 11, 0xFF000000 | rgb);
+    private void center(DrawContext ctx, Text text, int cx, int y, int color) {
+        ctx.drawText(textRenderer, text, cx - textRenderer.getWidth(text) / 2, y, color, false);
     }
 
-    private void big(DrawContext ctx, Text text, int x, int y, int color) {
-        ctx.getMatrices().push();
-        ctx.getMatrices().translate(x, y, 0);
-        ctx.getMatrices().scale(2, 2, 1);
-        ctx.drawTextWithShadow(textRenderer, text, 0, 0, color);
-        ctx.getMatrices().pop();
+    private void header(DrawContext ctx) {
+        int accent = Palette.argb(0, 255), rgb = Palette.rgb(0), cx = vw / 2, y = top - 40;
+        Ui.panel(ctx, cx - 165, y + 2, 330, 32, 16, 0.9);
+        int lineY = y + 18;
+        ctx.fill(left, lineY, cx - 170, lineY + 1, Ui.alpha(rgb, 0.45));
+        ctx.fill(cx + 170, lineY, vw - left, lineY + 1, Ui.alpha(rgb, 0.45));
+        Ui.slashes(ctx, cx - 150, y + 12, 12, accent);
+        Ui.slashes(ctx, cx + 128, y + 12, 12, accent);
+
+        Text first = Ui.title("Mihuil "), second = Ui.title("Visuals");
+        int textW = textRenderer.getWidth(first) + textRenderer.getWidth(second);
+        int start = cx - (textW + 44) / 2;
+        Ui.panel(ctx, start, y, 34, 36, 9, 1);
+        Ui.round(ctx, start + 3, y + 3, 28, 30, 7, 0xFF000000 | Ui.mix(rgb, 0xFFFFFF, 0.18), 0xFF000000 | Ui.mix(rgb, 0x2A0A66, 0.3));
+        Ui.icon(ctx, "crown", start + 7, y - 16, 20, accent);
+        Text m = Ui.title("M");
+        ctx.drawText(textRenderer, m, start + 17 - textRenderer.getWidth(m) / 2, y + 13, 0xFFFFFFFF, false);
+        ctx.drawText(textRenderer, first, start + 44, y + 13, 0xFFFFFFFF, false);
+        ctx.drawText(textRenderer, second, start + 44 + textRenderer.getWidth(first), y + 13, accent, false);
     }
 
     private int panelX() { return vw / 2 - 90; }
@@ -182,19 +174,19 @@ public class MenuScreen extends Screen {
         ctx.getMatrices().translate(0, 0, 300);
         int x = panelX(), y = panelY(), rgb = Palette.rgb(0);
         ctx.fill(0, 0, vw + 1, vh + 1, 0x80000000);
-        Ui.panel(ctx, x, y, 180, panelH(), 8, 0.96);
+        Ui.panel(ctx, x, y, 180, panelH(), 9, 0.97);
         ctx.fill(x + 3, y + 21, x + 177, y + 22, Ui.alpha(rgb, 0.6));
-        ctx.drawTextWithShadow(textRenderer, open.en, x + 9, y + 8, 0xFFFFFFFF);
+        ctx.drawText(textRenderer, Ui.bold(open.en), x + 9, y + 8, 0xFFFFFFFF, false);
         ctx.drawTextWithShadow(textRenderer, "✕", x + 166, y + 8, 0xFF8B90B3);
         int row = y + 26;
-        if (open.settings.isEmpty()) ctx.drawTextWithShadow(textRenderer, Modules.english() ? "No settings" : "Нет настроек", x + 9, row + 4, 0xFF8B90B3);
+        if (open.settings.isEmpty()) ctx.drawTextWithShadow(textRenderer, Ui.text(Modules.english() ? "No settings" : "Нет настроек"), x + 9, row + 4, 0xFF8B90B3);
         for (Setting s : open.settings) {
             ctx.fill(x + 6, row, x + 174, row + 17, 0x30FFFFFF);
             if (s.type == Setting.Type.NUMBER) {
                 ctx.fill(x + 6, row, x + 6 + (int) (168 * (s.value - s.min) / (s.max - s.min)), row + 17, Ui.alpha(rgb, 0.55));
             }
             if (s.type == Setting.Type.COLOR) ctx.fill(x + 158, row + 3, x + 170, row + 14, Palette.argb(s.index(), 255));
-            ctx.drawTextWithShadow(textRenderer, (Modules.english() ? s.en : s.ru) + ": " + s.display(), x + 11, row + 5, 0xFFFFFFFF);
+            ctx.drawText(textRenderer, Ui.text((Modules.english() ? s.en : s.ru) + ": " + s.display()), x + 11, row + 5, 0xFFFFFFFF, false);
             row += 20;
         }
         ctx.getMatrices().pop();
@@ -228,7 +220,7 @@ public class MenuScreen extends Screen {
             }
             return true;
         }
-        if (in(mx, my, vw / 2 - 62, buttonY, 124, 18)) {
+        if (in(mx, my, vw / 2 - 64, buttonY, 128, 20)) {
             Config.save();
             client.setScreen(new HudEditor());
             return true;

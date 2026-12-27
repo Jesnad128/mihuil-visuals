@@ -1,79 +1,136 @@
 package mihuil.visuals;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
-/** Панели со срезанными углами и неоновой рамкой, значки и косые полосы. */
+/** Гладкие скруглённые панели, свой шрифт и значки. */
 final class Ui {
-    static final int FILL = 0x0F0A1A;
+    static MutableText text(String s) { return styled(s, "ui"); }
+    static MutableText bold(String s) { return styled(s, "bold"); }
+    static MutableText title(String s) { return styled(s, "title"); }
+    static MutableText big(String s) { return styled(s, "big"); }
 
-    static final String[] EYE = {"...........", "...........", "...#####...", ".##.....##.", "##..###..##", "#..#####..#", "##..###..##", ".##.....##.", "...#####...", "...........", "..........."};
-    static final String[] GLOBE = {"...#####...", ".##..#..##.", ".#..#.#..#.", "###########", "#..#...#..#", "#..#...#..#", "#..#...#..#", "###########", ".#..#.#..#.", ".##..#..##.", "...#####..."};
-    static final String[] CUBE = {".....#.....", "...#####...", ".#########.", "##.#####.##", "####.#.####", "#####.#####", "#####.#####", "#####.#####", ".####.####.", "...##.##...", ".....#....."};
-    static final String[] SWORDS = {"##.......##", "###.....###", ".###...###.", "..###.###..", "...#####...", "....###....", "...#####...", "#.###.###.#", ".##.....##.", ".##.....##.", "#..#...#..#"};
-    static final String[] GEAR = {"....###....", ".##.###.##.", ".#########.", "..##...##..", "###.....###", "###.....###", "###.....###", "..##...##..", ".#########.", ".##.###.##.", "....###...."};
-    static final String[] BARS = {".......##", ".......##", "....##.##", "....##.##", "....##.##", ".##.##.##", ".##.##.##", ".##.##.##", ".##.##.##"};
-    static final String[] TARGET = {"....#....", "..#####..", ".#..#..#.", ".#.....#.", "###...###", ".#.....#.", ".#..#..#.", "..#####..", "....#...."};
-    static final String[] PENCIL = {"......##.", ".....####", "....###.#", "...###...", "..###....", ".###.....", "###......", "##.......", "........."};
-    static final String[] CROWN = {"....#....", "#..###..#", "##.###.##", "#########", ".#######.", ".#######."};
-    static final String[] LETTER_M = {"##.....##", "###...###", "####.####", "##.###.##", "##..#..##", "##.....##", "##.....##", "##.....##"};
-    static final String[] CHECK = {".......##", "......##.", "##...##..", ".##.##...", "..###....", "...#....."};
-
-    static void icon(DrawContext ctx, String[] rows, int x, int y, int color) {
-        for (int r = 0; r < rows.length; r++) {
-            for (int c = 0; c < rows[r].length(); c++) {
-                if (rows[r].charAt(c) == '#') ctx.fill(x + c, y + r, x + c + 1, y + r + 1, color);
-            }
-        }
+    private static MutableText styled(String s, String font) {
+        return Text.literal(s).setStyle(Style.EMPTY.withFont(Identifier.of("mihuilvisuals", font)));
     }
 
     static int alpha(int rgb, double a) {
         return (int) (Math.max(0, Math.min(1, a)) * 255) << 24 | rgb & 0xFFFFFF;
     }
 
-    /** Заливка восьмиугольника. */
-    static void cut(DrawContext ctx, int x, int y, int w, int h, int c, int color) {
-        c = Math.min(c, Math.min(w, h) / 2);
-        for (int i = 0; i < c; i++) {
-            ctx.fill(x + c - i, y + i, x + w - c + i, y + i + 1, color);
-            ctx.fill(x + c - i, y + h - i - 1, x + w - c + i, y + h - i, color);
+    static int mix(int a, int b, double t) {
+        int out = 0;
+        for (int shift = 0; shift <= 24; shift += 8) {
+            out |= (int) ((a >>> shift & 255) * (1 - t) + (b >>> shift & 255) * t) << shift;
         }
-        ctx.fill(x, y + c, x + w, y + h - c, color);
+        return out;
     }
 
-    static void outline(DrawContext ctx, int x, int y, int w, int h, int c, int color) {
-        c = Math.min(c, Math.min(w, h) / 2);
-        ctx.fill(x + c, y, x + w - c, y + 1, color);
-        ctx.fill(x + c, y + h - 1, x + w - c, y + h, color);
-        ctx.fill(x, y + c, x + 1, y + h - c, color);
-        ctx.fill(x + w - 1, y + c, x + w, y + h - c, color);
-        for (int i = 1; i < c; i++) {
-            ctx.fill(x + c - i, y + i, x + c - i + 1, y + i + 1, color);
-            ctx.fill(x + w - c + i - 1, y + i, x + w - c + i, y + i + 1, color);
-            ctx.fill(x + c - i, y + h - 1 - i, x + c - i + 1, y + h - i, color);
-            ctx.fill(x + w - c + i - 1, y + h - 1 - i, x + w - c + i, y + h - i, color);
-        }
+    /** Значок или картинка из textures/ui, перекрашенная в color. */
+    static void image(DrawContext ctx, String name, int x, int y, int w, int h, int color) {
+        ctx.drawTexture(RenderLayer::getGuiTextured, Identifier.of("mihuilvisuals", "textures/ui/" + name + ".png"),
+                x, y, 0, 0, w, h, w, h, w, h, color);
     }
 
-    /** Тёмная панель с неоновой рамкой и бликами в двух углах. */
-    static void panel(DrawContext ctx, int x, int y, int w, int h, int c, double opacity) {
+    static void icon(DrawContext ctx, String name, int x, int y, int size, int color) {
+        image(ctx, name, x, y, size, size, color);
+    }
+
+    /** Сколько пикселей экрана в одной единице с учётом текущего масштаба. */
+    private static float pixels(DrawContext ctx) {
+        return (float) MinecraftClient.getInstance().getWindow().getScaleFactor() * ctx.getMatrices().peek().getPositionMatrix().m00();
+    }
+
+    /** Отступ от края на строке row для скругления радиуса r. */
+    private static double inset(int row, int h, int r) {
+        double d = row < r ? r - row - 0.5 : row >= h - r ? row - (h - r) + 0.5 : 0;
+        return d <= 0 ? 0 : r - Math.sqrt(Math.max(0, r * r - d * d));
+    }
+
+    private static void span(DrawContext ctx, double from, double to, int y, int color) {
+        int a = (int) Math.ceil(from), b = (int) Math.floor(to), base = color >>> 24;
+        if (b > a) ctx.fill(a, y, b, y + 1, color);
+        if (a - from > 0.05) ctx.fill(a - 1, y, a, y + 1, (int) (base * (a - from)) << 24 | color & 0xFFFFFF);
+        if (to - b > 0.05) ctx.fill(b, y, b + 1, y + 1, (int) (base * (to - b)) << 24 | color & 0xFFFFFF);
+    }
+
+    static void round(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+        round(ctx, x, y, w, h, r, color, color);
+    }
+
+    /** Заливка со скруглением и переходом цвета сверху вниз. */
+    static void round(DrawContext ctx, int x, int y, int w, int h, int r, int top, int bottom) {
+        float s = pixels(ctx);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale(1 / s, 1 / s, 1);
+        int pw = Math.round(w * s), ph = Math.round(h * s), pr = Math.min(Math.round(r * s), Math.min(pw, ph) / 2);
+        for (int row = 0; row < pr; row++) {
+            double in = inset(row, ph, pr);
+            span(ctx, in, pw - in, row, mix(top, bottom, (double) row / ph));
+            span(ctx, in, pw - in, ph - 1 - row, mix(top, bottom, (double) (ph - 1 - row) / ph));
+        }
+        ctx.fillGradient(0, pr, pw, ph - pr, mix(top, bottom, (double) pr / ph), mix(top, bottom, (double) (ph - pr) / ph));
+        ctx.getMatrices().pop();
+    }
+
+    /** Рамка толщиной t пикселей экрана. */
+    static void ring(DrawContext ctx, int x, int y, int w, int h, int r, int grow, int t, int color) {
+        float s = pixels(ctx);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale(1 / s, 1 / s, 1);
+        ctx.getMatrices().translate(-grow, -grow, 0);
+        int pw = Math.round(w * s) + grow * 2, ph = Math.round(h * s) + grow * 2;
+        int pr = Math.min(Math.round(r * s) + grow, Math.min(pw, ph) / 2);
+        for (int row = 0; row < ph; row++) {
+            if (row >= Math.max(pr, t) && row < ph - Math.max(pr, t)) {
+                ctx.fill(0, row, t, ph - Math.max(pr, t), color);
+                ctx.fill(pw - t, row, pw, ph - Math.max(pr, t), color);
+                row = ph - Math.max(pr, t) - 1;
+                continue;
+            }
+            double out = inset(row, ph, pr);
+            if (row < t || row >= ph - t) {
+                span(ctx, out, pw - out, row, color);
+            } else {
+                double in = t + inset(row - t, ph - t * 2, Math.max(0, pr - t));
+                span(ctx, out, in, row, color);
+                span(ctx, pw - in, pw - out, row, color);
+            }
+        }
+        ctx.getMatrices().pop();
+    }
+
+    /** Тёмная панель со свечением и фиолетовой рамкой. */
+    static void panel(DrawContext ctx, int x, int y, int w, int h, int r, double opacity) {
         int accent = Palette.rgb(0);
         boolean glass = Modules.GLASS.on;
-        cut(ctx, x, y, w, h, c, alpha(glass ? 0x2A2440 : FILL, glass ? opacity * 0.55 : opacity));
-        if (glass) ctx.fillGradient(x + c, y + 1, x + w - c, y + Math.min(h / 2, 16), 0x30FFFFFF, 0x00FFFFFF);
-        outline(ctx, x - 2, y - 2, w + 4, h + 4, c + 1, alpha(accent, 0.10));
-        outline(ctx, x - 1, y - 1, w + 2, h + 2, c, alpha(accent, 0.25));
-        outline(ctx, x, y, w, h, c, alpha(accent, 0.85));
-        int light = alpha(0xD9B8FF, 1);
-        ctx.fill(x + w - c - 9, y, x + w - c, y + 1, light);
-        ctx.fill(x + c, y + h - 1, x + c + 9, y + h, light);
+        double a = glass ? opacity * 0.55 : opacity;
+        for (int i = 6; i >= 2; i -= 2) ring(ctx, x, y, w, h, r, i, 2, alpha(accent, 0.05 + (6 - i) * 0.03));
+        round(ctx, x, y, w, h, r, alpha(glass ? 0x2A2440 : 0x110B1E, a), alpha(mix(0x160C2A, accent, 0.18), a));
+        ring(ctx, x, y, w, h, r, 0, 2, alpha(accent, 0.8));
+        if (glass) round(ctx, x + 2, y + 1, w - 4, Math.min(h / 2, 14), r - 2, 0x30FFFFFF, 0x00FFFFFF);
     }
 
     /** Две косые полосы «//». */
     static void slashes(DrawContext ctx, int x, int y, int h, int color) {
-        for (int r = 0; r < h; r++) {
-            int off = h - 1 - r;
-            ctx.fill(x + off, y + r, x + off + 4, y + r + 1, color);
-            ctx.fill(x + off + 7, y + r, x + off + 11, y + r + 1, color);
+        float s = pixels(ctx);
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale(1 / s, 1 / s, 1);
+        int ph = Math.round(h * s);
+        double width = 4 * s, gap = 7 * s;
+        for (int row = 0; row < ph; row++) {
+            double off = (ph - 1 - row) * 0.9;
+            span(ctx, off, off + width, row, color);
+            span(ctx, off + gap, off + gap + width, row, color);
         }
+        ctx.getMatrices().pop();
     }
 }
