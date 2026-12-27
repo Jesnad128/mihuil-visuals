@@ -13,7 +13,7 @@ final class Shots {
     static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.getOverlay() != null) {
-                if (++loading == 3) shot(mc, "loading.png");
+                if (++loading % 8 == 0 && loading <= 40) shot(mc, "loading" + loading + ".png");
                 return;
             }
             ready++;
