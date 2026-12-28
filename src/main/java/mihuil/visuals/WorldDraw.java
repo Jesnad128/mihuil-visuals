@@ -143,10 +143,32 @@ final class WorldDraw {
         double swing = 0.18 + Math.min(player.getVelocity().horizontalLength() * 2, 0.6);
         Vec3d top = me.add(back.multiply(0.16)).add(0, height, 0);
         Vec3d bottom = me.add(back.multiply(0.16 + swing)).add(0, height - length, 0);
+        Media.Picture picture = Media.picture(Modules.CAPE.get("Картинка"));
+        if (picture != null) {
+            textured(ctx, e, picture, new Vec3d[]{top.subtract(side), top.add(side), bottom.add(side), bottom.subtract(side)}, back);
+            return;
+        }
         int color = Palette.argb(Modules.CAPE.get("Цвет").index(), 210);
         VertexConsumer quads = ctx.consumers().getBuffer(RenderLayer.getDebugQuads());
         for (Vec3d v : new Vec3d[]{top.subtract(side), top.add(side), bottom.add(side), bottom.subtract(side)}) {
             quads.vertex(e, (float) v.x, (float) v.y, (float) v.z).color(color);
+        }
+    }
+
+    /** Плащ с картинкой игрока. Развёртку 64x32 (как у обычных плащей) распознаём по пропорции 2:1. */
+    private static void textured(WorldRenderContext ctx, MatrixStack.Entry e, Media.Picture picture, Vec3d[] corners, Vec3d back) {
+        boolean sheet = picture.width() == picture.height() * 2 && picture.width() % 64 == 0;
+        float u0 = sheet ? 1 / 64f : 0, u1 = sheet ? 11 / 64f : 1, v0 = sheet ? 1 / 32f : 0, v1 = sheet ? 17 / 32f : 1;
+        // порядок углов: сверху слева и справа, снизу справа и слева (если смотреть на спину)
+        float[][] uv = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}};
+        var mc = MinecraftClient.getInstance();
+        int light = mc.getEntityRenderDispatcher().getLight(mc.player, 1f);
+        VertexConsumer quads = ctx.consumers().getBuffer(RenderLayer.getEntityCutoutNoCull(picture.id()));
+        for (int i = 0; i < 4; i++) {
+            Vec3d v = corners[i];
+            quads.vertex(e, (float) v.x, (float) v.y, (float) v.z).color(0xFFFFFFFF).texture(uv[i][0], uv[i][1])
+                    .overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(light)
+                    .normal(e, (float) back.x, 0, (float) back.z);
         }
     }
 

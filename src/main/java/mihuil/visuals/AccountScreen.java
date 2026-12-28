@@ -10,7 +10,7 @@ import net.minecraft.util.Util;
 /** Текущий аккаунт игры и переход в личный кабинет на сайте. */
 public class AccountScreen extends Screen {
     /** Адрес сайта. Замените на свой домен, когда он появится. */
-    private static final String SITE = "https://mihuilvisuals.online";
+    private static final String SITE = Online.SITE;
 
     private final Screen parent;
 

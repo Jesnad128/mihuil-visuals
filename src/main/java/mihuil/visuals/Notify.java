@@ -20,6 +20,7 @@ final class Notify {
     }
 
     static void render(DrawContext ctx) {
+        if (MinecraftClient.getInstance().options.hudHidden) return;
         long now = System.currentTimeMillis(), life = (long) (Modules.NOTIFY.num("Время, сек") * 1000);
         NOTES.removeIf(n -> now - n.born() > life);
         var font = MinecraftClient.getInstance().textRenderer;

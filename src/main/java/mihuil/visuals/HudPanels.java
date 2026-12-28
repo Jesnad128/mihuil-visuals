@@ -20,6 +20,19 @@ final class HudPanels {
         if (Modules.TARGET_HUD.on) target(ctx, mc, shown, width, height, editing, opacity);
         if (Modules.INVENTORY_HUD.on) inventory(ctx, mc, shown, width, height, opacity);
         if (Modules.KEYBINDS.on) binds(ctx, mc, shown, width, height, editing, opacity);
+        if (Modules.STOPWATCH.on) {
+            boolean timer = Modules.STOPWATCH.get("Режим").index() == 1;
+            list(ctx, mc, Hud.STOPWATCH, shown, width, height, null,
+                    List.of(new Row(timer ? "Таймер" : "Секундомер", Extras.clock())), opacity);
+        }
+        if (Modules.SESSION.on) {
+            List<Row> rows = new ArrayList<>();
+            rows.add(new Row("В игре", Extras.playTime()));
+            rows.add(new Row("Смерти", String.valueOf(Extras.deaths)));
+            rows.add(new Row("Путь", Math.round(Extras.distance) + " бл."));
+            if (Modules.SESSION.get("Убийства").index() == 0) rows.add(new Row("Убийства", String.valueOf(Extras.kills)));
+            list(ctx, mc, Hud.SESSION, shown, width, height, "Сессия", rows, opacity);
+        }
     }
 
     private record Row(String left, String right) {}

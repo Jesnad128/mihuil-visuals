@@ -1,1 +1,12 @@
-{"key.mihuilvisuals.menu": "Меню Mihuil Visuals", "category.mihuilvisuals": "Mihuil Visuals", "key.mihuilvisuals.friend": "Добавить или убрать друга", "key.mihuilvisuals.zoom": "Приближение (зум)", "key.mihuilvisuals.freelook": "Свободный обзор", "key.mihuilvisuals.coords": "Отправить координаты", "key.mihuilvisuals.near": "Near (команда /near)"}
+{
+  "key.mihuilvisuals.menu": "Меню Mihuil Visuals",
+  "category.mihuilvisuals": "Mihuil Visuals",
+  "key.mihuilvisuals.friend": "Добавить или убрать друга",
+  "key.mihuilvisuals.zoom": "Приближение (зум)",
+  "key.mihuilvisuals.freelook": "Свободный обзор",
+  "key.mihuilvisuals.coords": "Отправить координаты",
+  "key.mihuilvisuals.near": "Near (команда /near)",
+  "key.mihuilvisuals.stopwatch": "Секундомер: старт и пауза",
+  "key.mihuilvisuals.stopwatchreset": "Секундомер: сброс",
+  "key.mihuilvisuals.hidehud": "Скрыть весь HUD (для скриншотов)"
+}
