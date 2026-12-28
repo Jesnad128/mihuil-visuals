@@ -132,7 +132,7 @@ public class MainMenu extends Screen {
                 colors.add(0xFF000000 | Ui.mix(rgb, 0xFFFFFF, 0.35));
             }
             var text = textRenderer.wrapLines(Ui.text(n.text()), w - 14);
-            for (var line : text.subList(0, Math.min(3, text.size()))) {
+            for (var line : text.subList(0, Math.min(5, text.size()))) {
                 lines.add(line);
                 colors.add(0xFFD8D4EA);
             }

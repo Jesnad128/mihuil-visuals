@@ -1,4 +1,4 @@
-name: Probe
+name: Jar
 on: { push: { branches: [probe] } }
 permissions: { contents: write }
 jobs:
@@ -10,18 +10,8 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.12' }
-      - run: sudo apt-get update -qq && sudo apt-get install -qq -y xvfb libgl1-mesa-dri libopenal1 ffmpeg > /dev/null
-      - env: { ALSOFT_DRIVERS: 'null' }
-        run: |
-          rm -rf shots && mkdir -p run shots && printf 'onboardAccessibility:false\nguiScale:3\nrenderDistance:6\npauseOnLostFocus:false\n' > run/options.txt
-          C=run/config/mihuilvisuals; mkdir -p $C/capes $C/backgrounds $C/sounds/hit $C/sounds/kill
-          ffmpeg -loglevel error -f lavfi -i testsrc=size=64x32 -frames:v 1 $C/capes/test.png
-          ffmpeg -loglevel error -f lavfi -i mandelbrot=size=1280x720 -frames:v 1 $C/backgrounds/bg.jpg
-          ffmpeg -loglevel error -f lavfi -i sine=frequency=600:duration=0.3 $C/sounds/hit/hit.wav
-          ffmpeg -loglevel error -f lavfi -i sine=frequency=300:duration=0.3 -ac 2 -c:a libvorbis $C/sounds/kill/kill.ogg
-          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 600 gradle runClient --no-daemon > game.log 2>&1 || true
-          rm -rf dist && mkdir dist && cp $(ls build/libs/*.jar | grep -v sources) dist/ 2>/dev/null || true
-          cp run/screenshots/*.png shots/ 2>/dev/null || true
-          grep -nE 'error:|Exception|ERROR|WARN.*(mixin|Mixin)|Mixin|mihuil|shots|BUILD' game.log | head -80 > shots/log.txt || true
+      - run: |
+          gradle build --no-daemon
+          rm -rf dist && mkdir dist && cp $(ls build/libs/*.jar | grep -v sources) dist/
           git config user.name probe && git config user.email probe@users.noreply.github.com
-          git add -f shots dist; git commit -qm "screenshots" && git push -q origin HEAD:probe
+          git add -f dist && git commit -qm "jar" && git push -q origin HEAD:probe
