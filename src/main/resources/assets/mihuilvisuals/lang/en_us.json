@@ -1,1 +1,12 @@
-{"key.mihuilvisuals.menu": "Mihuil Visuals menu", "category.mihuilvisuals": "Mihuil Visuals", "key.mihuilvisuals.friend": "Add or remove friend", "key.mihuilvisuals.zoom": "Zoom", "key.mihuilvisuals.freelook": "Free look", "key.mihuilvisuals.coords": "Send coordinates", "key.mihuilvisuals.near": "Near (/near command)"}
+{
+  "key.mihuilvisuals.menu": "Mihuil Visuals menu",
+  "category.mihuilvisuals": "Mihuil Visuals",
+  "key.mihuilvisuals.friend": "Add or remove friend",
+  "key.mihuilvisuals.zoom": "Zoom",
+  "key.mihuilvisuals.freelook": "Free look",
+  "key.mihuilvisuals.coords": "Send coordinates",
+  "key.mihuilvisuals.near": "Near (/near command)",
+  "key.mihuilvisuals.stopwatch": "Stopwatch: start / pause",
+  "key.mihuilvisuals.stopwatchreset": "Stopwatch: reset",
+  "key.mihuilvisuals.hidehud": "Hide the whole HUD (screenshots)"
+}

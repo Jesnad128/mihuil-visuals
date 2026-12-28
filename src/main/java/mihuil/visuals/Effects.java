@@ -96,6 +96,7 @@ public final class Effects {
             if (recent && (target.isDead() || health <= 0)) {
                 if (Modules.KILL.on) burst(Modules.KILL, target.getPos().add(0, 1, 0), 0.8);
                 if (Modules.KILL_SOUND.on) sound(Modules.KILL_SOUND);
+                Extras.kills++;
                 target = null;
             } else if (!recent || target.isRemoved()) {
                 target = null;
@@ -227,6 +228,8 @@ public final class Effects {
     }
 
     private static void sound(Module m) {
+        String own = m.get("Свой файл").file;
+        if (!own.isEmpty() && Media.play(m.get("Свой файл"), (float) m.num("Тон"), (float) m.num("Громкость"))) return;
         SoundEvent s = switch (m.get("Звук").index()) {
             case 0 -> SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP;
             case 1 -> SoundEvents.BLOCK_NOTE_BLOCK_BELL.value();

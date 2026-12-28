@@ -363,6 +363,15 @@ public class MenuScreen extends Screen {
                 Notify.show((en() ? "Profile " : "Профиль ") + (slot + 1));
             });
         }
+        ctx.drawText(textRenderer, Ui.text(en() ? "Presets" : "Готовые наборы"), x + 4, y + 56, MUTED, false);
+        for (int i = 0; i < Share.PRESETS.length; i++) {
+            int preset = i;
+            button(ctx, x + i * 144, y + 70, 136, Share.PRESETS[i], mx, my, rgb, false, () -> Share.preset(preset));
+        }
+        ctx.drawText(textRenderer, Ui.text(en() ? "Share settings with a friend" : "Обмен настройками с другом"), x + 4, y + 110, MUTED, false);
+        button(ctx, x, y + 124, 208, en() ? "Copy my settings" : "Скопировать мои", mx, my, rgb, false, Share::copy);
+        button(ctx, x + 216, y + 124, 208, en() ? "Paste from friend" : "Вставить от друга", mx, my, rgb, false, Share::paste);
+        ctx.drawText(textRenderer, Ui.text(en() ? "Send the copied text to a friend in chat" : "Скопированный текст отправьте другу в мессенджере"), x + 4, y + 156, MUTED, false);
     }
 
     private int panelH() { return 32 + Math.max(1, open.settings.size()) * 20; }
@@ -386,7 +395,12 @@ public class MenuScreen extends Screen {
                 if (fill > 4) Ui.round(ctx, x + 6, row, fill, 17, 5, Ui.alpha(rgb, 0.55));
             }
             if (s.type == Setting.Type.COLOR) Ui.round(ctx, x + 176, row + 3, 12, 11, 3, Palette.argb(s.index(), 255));
-            ctx.drawText(textRenderer, Ui.text((en() ? s.en : s.ru) + ": " + s.display()), x + 11, row + 5, 0xFFFFFFFF, false);
+            String line = (en() ? s.en : s.ru) + ": " + s.display();
+            if (s.type == Setting.Type.FILE) {
+                while (line.length() > 4 && textRenderer.getWidth(Ui.text(line)) > 140) line = line.substring(0, line.length() - 1);
+                ctx.drawText(textRenderer, Ui.bold(en() ? "folder" : "папка"), x + 156, row + 5, 0xFF000000 | rgb, false);
+            }
+            ctx.drawText(textRenderer, Ui.text(line), x + 11, row + 5, 0xFFFFFFFF, false);
             row += 20;
         }
         ctx.getMatrices().pop();
@@ -423,7 +437,13 @@ public class MenuScreen extends Screen {
             int i = (int) Math.floor((my - y - 26) / 20);
             if (i >= 0 && i < open.settings.size()) {
                 Setting s = open.settings.get(i);
-                if (s.type == Setting.Type.NUMBER) {
+                if (s.type == Setting.Type.FILE) {
+                    if (mx > x + 150) Media.open(s);
+                    else {
+                        Media.next(s, button == 1 ? -1 : 1);
+                        Config.save();
+                    }
+                } else if (s.type == Setting.Type.NUMBER) {
                     dragging = s;
                     drag(mx);
                 } else {

@@ -51,7 +51,10 @@ final class Hud {
     static final Element TARGET = new Element("target", "Цель", 0.5, 0.68);
     static final Element INVENTORY = new Element("inventory", "Инвентарь", 0.99, 0.99);
     static final Element BINDS = new Element("binds", "Бинды", 0.008, 0.45);
-    static final List<Element> ELEMENTS = List.of(WATERMARK, FPS, XYZ, ISLAND, KEYS, ARMOR, POTIONS, COOLDOWNS, TARGET, INVENTORY, BINDS);
+    static final Element STOPWATCH = new Element("stopwatch", "Секундомер", 0.5, 0.1);
+    static final Element SESSION = new Element("session", "Сессия", 0.008, 0.62);
+    static final List<Element> ELEMENTS = List.of(WATERMARK, FPS, XYZ, ISLAND, KEYS, ARMOR, POTIONS, COOLDOWNS, TARGET, INVENTORY, BINDS,
+            STOPWATCH, SESSION);
 
     static float scale() {
         return (float) Modules.GLOBALS.num("Размер HUD");

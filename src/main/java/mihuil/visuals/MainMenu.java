@@ -51,12 +51,26 @@ public class MainMenu extends Screen {
         // аккаунт в правом верхнем углу
         int aw = textRenderer.getWidth(Ui.bold(client.getSession().getUsername())) + 34;
         buttons.add(new Button(vw - aw - 5, 5, aw, 20, "", null, true, () -> client.setScreen(new AccountScreen(this))));
+        if (Online.update() != null) {
+            buttons.add(new Button(cx - 80, y + 92, 160, 18, "Обновление " + Online.update(), null, true,
+                    () -> net.minecraft.util.Util.getOperatingSystem().open(Online.SITE)));
+        }
     }
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        renderPanoramaBackground(ctx, delta);
-        ctx.fillGradient(0, 0, width, height, Ui.alpha(Palette.shade(0.04), 0.75), Ui.alpha(Palette.shade(0.14), 0.88));
+        Media.Picture own = Media.picture(Modules.MAIN_MENU.get("Фон"));
+        if (own == null) {
+            renderPanoramaBackground(ctx, delta);
+            ctx.fillGradient(0, 0, width, height, Ui.alpha(Palette.shade(0.04), 0.75), Ui.alpha(Palette.shade(0.14), 0.88));
+            return;
+        }
+        // картинка заполняет весь экран, лишнее обрезается
+        float k = Math.max((float) width / own.width(), (float) height / own.height());
+        int w = (int) Math.ceil(own.width() * k), h = (int) Math.ceil(own.height() * k);
+        ctx.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured, own.id(), (width - w) / 2, (height - h) / 2,
+                0, 0, w, h, w, h);
+        ctx.fill(0, 0, width, height, 0x50000000);
     }
 
     @Override
@@ -89,6 +103,8 @@ public class MainMenu extends Screen {
             if (b.label.equals("Minecraft Realms")) Ui.icon(ctx, "crown", b.x + b.w - 18, b.y + 4, 10, accent);
         }
 
+        if (Modules.MAIN_MENU.get("Новости").index() == 0) news(ctx, rgb);
+
         Text badge = Ui.bold("Mihuil Visuals");
         int bw = textRenderer.getWidth(badge) + 24;
         Ui.panel(ctx, 5, 5, bw, 18, 6, 0.9);
@@ -101,6 +117,33 @@ public class MainMenu extends Screen {
         Text credits = Ui.text("© Mojang AB. Распространение запрещено!");
         ctx.drawText(textRenderer, credits, vw - textRenderer.getWidth(credits) - 6, vh - 13, 0xFFE4E0F2, false);
         ctx.getMatrices().pop();
+    }
+
+    /** Новости с сайта слева под значком. */
+    private void news(DrawContext ctx, int rgb) {
+        List<Online.News> list = Online.news();
+        int x = 5, y = 28, w = Math.min(128, vw / 2 - 112);
+        if (list.isEmpty() || w < 80) return;
+        List<net.minecraft.text.OrderedText> lines = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        for (Online.News n : list.subList(0, Math.min(3, list.size()))) {
+            for (var line : textRenderer.wrapLines(Ui.bold(n.title()), w - 14)) {
+                lines.add(line);
+                colors.add(0xFF000000 | Ui.mix(rgb, 0xFFFFFF, 0.35));
+            }
+            var text = textRenderer.wrapLines(Ui.text(n.text()), w - 14);
+            for (var line : text.subList(0, Math.min(3, text.size()))) {
+                lines.add(line);
+                colors.add(0xFFD8D4EA);
+            }
+            lines.add(net.minecraft.text.OrderedText.EMPTY);
+            colors.add(0);
+        }
+        int shown = Math.min(lines.size() - 1, (vh - 70) / 10);
+        if (shown <= 0) return;
+        Ui.panel(ctx, x, y, w, shown * 10 + 22, 7, 0.85);
+        ctx.drawText(textRenderer, Ui.bold("Новости"), x + 7, y + 6, 0xFFFFFFFF, false);
+        for (int i = 0; i < shown; i++) ctx.drawText(textRenderer, lines.get(i), x + 7, y + 19 + i * 10, colors.get(i), false);
     }
 
     /** Медленно всплывающие фиолетовые квадратики. */

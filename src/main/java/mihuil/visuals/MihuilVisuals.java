@@ -30,6 +30,9 @@ public class MihuilVisuals implements ClientModInitializer {
         Waypoints.load();
         Nick.load();
         Features.register();
+        Extras.register();
+        Media.init();
+        Online.check();
         // кнопка смены ника на экране «Сетевая игра»
         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (screen instanceof net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen) {
@@ -54,6 +57,7 @@ public class MihuilVisuals implements ClientModInitializer {
             while (menu.wasPressed()) client.setScreen(new MenuScreen());
             Effects.tick(client);
             Features.tick(client);
+            Extras.tick(client);
             hitColor(client);
         });
         HudRenderCallback.EVENT.register((ctx, tick) -> {
