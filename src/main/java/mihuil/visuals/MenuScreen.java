@@ -30,6 +30,10 @@ public class MenuScreen extends Screen {
     private float zoom = 1;
     private int vw, vh, x0, y0, scroll;
     private String query = "";
+    private final long born = System.currentTimeMillis();
+    private long pageBorn = born, popupBorn;
+    private Module popup;
+    private float scrolled;
 
     private net.minecraft.client.gui.screen.Screen parent;
 
@@ -95,15 +99,28 @@ public class MenuScreen extends Screen {
         int rgb = Palette.rgb(0), accent = 0xFF000000 | rgb;
         ctx.getMatrices().push();
         ctx.getMatrices().scale(zoom, zoom, 1);
+        // меню при открытии выплывает и чуть увеличивается
+        float in = Anim.appear(born, 220);
+        ctx.getMatrices().translate(vw / 2f, vh / 2f + (1 - in) * 14, 0);
+        ctx.getMatrices().scale(0.93f + 0.07f * in, 0.93f + 0.07f * in, 1);
+        ctx.getMatrices().translate(-vw / 2f, -vh / 2f, 0);
         Ui.panel(ctx, x0, y0, W, H, 14, 0.94);
         sidebar(ctx, mx, my, rgb, accent);
         top(ctx, mx, my, rgb, accent);
+        // содержимое новой страницы въезжает справа
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate((1 - Anim.appear(pageBorn, 200)) * 18, 0, 0);
         if (page == Page.WAYPOINTS && query.isEmpty()) waypoints(ctx, mx, my, accent);
         else if (page == Page.CONFIGS && query.isEmpty()) configs(ctx, mx, my, rgb);
         else if (page == Page.NICK && query.isEmpty()) nick(ctx, mx, my, rgb, accent);
         else {
             if (page == Page.THEMES && query.isEmpty()) swatches(ctx, mx, my);
             grid(ctx, mx, my, rgb, accent);
+        }
+        ctx.getMatrices().pop();
+        if (open != popup) {
+            popup = open;
+            popupBorn = System.currentTimeMillis();
         }
         if (open != null) {
             spots.clear();
@@ -116,6 +133,16 @@ public class MenuScreen extends Screen {
         Ui.round(ctx, x0 + 4, y0 + 4, SIDE - 6, H - 8, 11, Ui.alpha(Palette.shade(0.02), 0.55));
         Ui.icon(ctx, "crown", x0 + 14, y0 + 15, 17, accent);
         ctx.drawText(textRenderer, Ui.bold("Mihuil Visuals"), x0 + 38, y0 + 20, accent, false);
+        int activeY = switch (page) {
+            case RENDER -> 48;
+            case INTERFACE -> 72;
+            case UTILITY -> 122;
+            case THEMES -> 172;
+            case WAYPOINTS -> 196;
+            case CONFIGS -> 220;
+            case NICK -> 244;
+        };
+        if (query.isEmpty()) Ui.round(ctx, x0 + 10, y0 + Math.round(Anim.to("menu.side", activeY)), SIDE - 18, 21, 6, Ui.alpha(Palette.shade(0.35), 1));
         side(ctx, mx, my, "Render", "gear", y0 + 48, Page.RENDER, rgb);
         side(ctx, mx, my, "Interface", "star", y0 + 72, Page.INTERFACE, rgb);
         section(ctx, "Other", y0 + 108);
@@ -141,11 +168,15 @@ public class MenuScreen extends Screen {
 
     private void side(DrawContext ctx, int mx, int my, String name, String icon, int y, Page target, int rgb) {
         boolean active = page == target && query.isEmpty(), hover = in(mx, my, x0 + 10, y, SIDE - 18, 21);
-        if (active) Ui.round(ctx, x0 + 10, y, SIDE - 18, 21, 6, Ui.alpha(Palette.shade(0.35), 1));
-        else if (hover) Ui.round(ctx, x0 + 10, y, SIDE - 18, 21, 6, 0x1CFFFFFF);
+        float h = Anim.to("side." + name, hover && !active ? 1 : 0, 0, 16);
+        if (h > 0.02f) Ui.round(ctx, x0 + 10, y, SIDE - 18, 21, 6, Ui.alpha(0xFFFFFF, 0.11 * h));
         Ui.icon(ctx, icon, x0 + 19, y + 5, 11, 0xFF000000 | rgb);
         ctx.drawText(textRenderer, Ui.text(name), x0 + 38, y + 7, active ? 0xFF000000 | Ui.mix(rgb, 0xFFFFFF, 0.35) : TEXT, false);
         spot(x0 + 10, y, SIDE - 18, 21, () -> {
+            if (page != target || !query.isEmpty()) {
+                pageBorn = System.currentTimeMillis();
+                Anim.reset("menu.scroll");
+            }
             page = target;
             scroll = 0;
             query = "";
@@ -180,21 +211,36 @@ public class MenuScreen extends Screen {
         int rows = (list.size() + 1) / 2;
         scroll = Math.max(0, Math.min(scroll, rows - ROWS));
         int gx = x0 + SIDE + 8, gy = y0 + 40 + (page == Page.THEMES && query.isEmpty() ? STEP : 0);
-        for (int i = scroll * 2; i < Math.min(list.size(), (scroll + ROWS) * 2); i++) {
-            card(ctx, list.get(i), gx + i % 2 * (CARD_W + 8), gy + (i / 2 - scroll) * STEP, mx, my, rgb, accent);
+        scrolled = Anim.on() ? Anim.to("menu.scroll", scroll, scroll, 18) : scroll;
+        int view = ROWS * STEP - 6, first = Math.max(0, (int) scrolled), before = spots.size();
+        // обрезаем по области карточек; координаты ножниц задаются без масштаба меню
+        float k = ctx.getMatrices().peek().getPositionMatrix().m00();
+        float ox = ctx.getMatrices().peek().getPositionMatrix().m30(), oy = ctx.getMatrices().peek().getPositionMatrix().m31();
+        ctx.getMatrices().push();
+        ctx.getMatrices().loadIdentity();
+        ctx.enableScissor((int) (ox + (gx - 1) * k), (int) (oy + (gy - 1) * k),
+                (int) Math.ceil(ox + (gx + CARD_W * 2 + 9) * k), (int) Math.ceil(oy + (gy + view + 1) * k));
+        ctx.getMatrices().pop();
+        for (int i = first * 2; i < Math.min(list.size(), (first + ROWS + 1) * 2); i++) {
+            card(ctx, list.get(i), gx + i % 2 * (CARD_W + 8), gy + Math.round((i / 2 - scrolled) * STEP), mx, my, rgb, accent);
         }
+        ctx.disableScissor();
+        // то, что ушло за край, не нажимается
+        spots.subList(before, spots.size()).removeIf(p -> p.y() + p.h() / 2 < gy || p.y() + p.h() / 2 > gy + view);
         if (list.isEmpty()) ctx.drawText(textRenderer, Ui.text(en() ? "Nothing here" : "Ничего нет"), gx + 8, gy + 10, MUTED, false);
         if (rows > ROWS) {
             int track = ROWS * STEP - 6, thumb = track * ROWS / rows;
-            int ty = gy + (track - thumb) * scroll / (rows - ROWS);
+            int ty = gy + Math.round((track - thumb) * scrolled / (rows - ROWS));
             Ui.round(ctx, x0 + W - 7, ty, 3, thumb, 1, accent);
         }
     }
 
     private void card(DrawContext ctx, Module m, int x, int y, int mx, int my, int rgb, int accent) {
         boolean hover = open == null && in(mx, my, x, y, CARD_W, CARD_H);
-        Ui.round(ctx, x, y, CARD_W, CARD_H, 9, Ui.alpha(Palette.shade(hover ? 0.24 : 0.11), 0.95));
-        Ui.ring(ctx, x, y, CARD_W, CARD_H, 9, 0, 1, Ui.alpha(rgb, m.on || hover ? 0.55 : 0.18));
+        float h = Anim.to("hover." + m.id, hover ? 1 : 0, 0, 16);
+        float on = Anim.to("on." + m.id, m.on ? 1 : 0);
+        Ui.round(ctx, x, y, CARD_W, CARD_H, 9, Ui.alpha(Palette.shade(0.11 + 0.13 * h), 0.95));
+        Ui.ring(ctx, x, y, CARD_W, CARD_H, 9, 0, 1, Ui.alpha(rgb, 0.18 + 0.37 * Math.max(on, h)));
         Ui.icon(ctx, m.icon, x + 10, y + 11, 14, accent);
         fitted(ctx, Ui.bold(m.en), x + 33, y + 7, 90, TEXT);
         if (Modules.CLICK_GUI.get("Описания").index() == 0) description(ctx, en() ? m.ru : m.about, x + 33, y + 22);
@@ -210,8 +256,8 @@ public class MenuScreen extends Screen {
             Ui.icon(ctx, "gear", x + CARD_W - 25, y + 6, 11, onGear ? 0xFFFFFFFF : accent);
             spot(x + CARD_W - 28, y + 2, 20, 17, () -> open = m);
             int tx = x + CARD_W - 32;
-            Ui.round(ctx, tx, y + 20, 24, 12, 6, m.on ? Ui.alpha(Ui.mix(rgb, 0x000000, 0.2), 1) : Ui.alpha(Palette.shade(0.3), 1));
-            Ui.round(ctx, tx + (m.on ? 14 : 2), y + 22, 8, 8, 4, m.on ? 0xFFFFFFFF : 0xFF8F89A8);
+            Ui.round(ctx, tx, y + 20, 24, 12, 6, Ui.mix(Ui.alpha(Palette.shade(0.3), 1), Ui.alpha(Ui.mix(rgb, 0x000000, 0.2), 1), on));
+            Ui.round(ctx, tx + Math.round(2 + 12 * on), y + 22, 8, 8, 4, Ui.mix(0xFF8F89A8, 0xFFFFFFFF, on));
         } else {
             Ui.icon(ctx, "right", x + CARD_W - 20, y + 13, 10, accent);
         }
@@ -267,7 +313,8 @@ public class MenuScreen extends Screen {
 
     private void button(DrawContext ctx, int x, int y, int w, String text, int mx, int my, int rgb, boolean active, Runnable action) {
         boolean hover = in(mx, my, x, y, w, 24);
-        Ui.round(ctx, x, y, w, 24, 7, Ui.alpha(Palette.shade(0.55), active || hover ? 1 : 0.55));
+        float h = Anim.to("button." + text, active || hover ? 1 : 0, 0, 16);
+        Ui.round(ctx, x, y, w, 24, 7, Ui.alpha(Palette.shade(0.55), 0.55 + 0.45 * h));
         Text label = Ui.bold(text);
         ctx.drawText(textRenderer, label, x + (w - textRenderer.getWidth(label)) / 2, y + 8, 0xFFFFFFFF, false);
         spot(x, y, w, 24, action);
@@ -382,7 +429,11 @@ public class MenuScreen extends Screen {
         ctx.getMatrices().push();
         ctx.getMatrices().translate(0, 0, 300);
         int x = panelX(), y = panelY(), rgb = Palette.rgb(0);
-        ctx.fill(0, 0, vw + 1, vh + 1, 0x90000000);
+        float in = Anim.appear(popupBorn, 180);
+        ctx.fill(0, 0, vw + 1, vh + 1, (int) (0x90 * in) << 24);
+        ctx.getMatrices().translate(vw / 2f, vh / 2f + (1 - in) * 8, 0);
+        ctx.getMatrices().scale(0.9f + 0.1f * in, 0.9f + 0.1f * in, 1);
+        ctx.getMatrices().translate(-vw / 2f, -vh / 2f, 0);
         Ui.panel(ctx, x, y, 200, panelH(), 10, 0.98);
         ctx.drawText(textRenderer, Ui.bold(open.en), x + 10, y + 9, 0xFFFFFFFF, false);
         ctx.drawTextWithShadow(textRenderer, "✕", x + 186, y + 9, MUTED);
@@ -391,7 +442,7 @@ public class MenuScreen extends Screen {
         for (Setting s : open.settings) {
             Ui.round(ctx, x + 6, row, 188, 17, 5, 0x22FFFFFF);
             if (s.type == Setting.Type.NUMBER) {
-                int fill = (int) (188 * (s.value - s.min) / (s.max - s.min));
+                int fill = Math.round(Anim.to("fill." + open.id + s.ru, (float) (188 * (s.value - s.min) / (s.max - s.min)), 0, 18));
                 if (fill > 4) Ui.round(ctx, x + 6, row, fill, 17, 5, Ui.alpha(rgb, 0.55));
             }
             if (s.type == Setting.Type.COLOR) Ui.round(ctx, x + 176, row + 3, 12, 11, 3, Palette.argb(s.index(), 255));

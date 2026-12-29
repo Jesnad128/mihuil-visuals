@@ -91,7 +91,7 @@ final class HudPanels {
         String hp = String.format("%.1f HP", health);
         ctx.drawText(mc.textRenderer, Ui.text(hp), e.x + 8, e.y + 17, MUTED, false);
         Ui.round(ctx, e.x + 8, e.y + 28, 114, 4, 2, 0xFF2A2538);
-        int bar = (int) (114 * Math.min(1, health / max));
+        int bar = Math.round(Anim.to("target.health", 114 * Math.min(1, health / max)));
         if (bar > 1) Ui.round(ctx, e.x + 8, e.y + 28, bar, 4, 2, Modules.TARGET_HUD.color());
     }
 

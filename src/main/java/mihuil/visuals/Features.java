@@ -141,7 +141,7 @@ final class Features {
         float goal = Modules.ZOOM.on && zoomKey.isPressed() && mc.currentScreen == null
                 ? (float) (1 / (Modules.ZOOM.num("Приближение") * wheel)) : 1;
         if (goal == 1) wheel = 1;
-        if (Modules.ZOOM.get("Плавно").index() == 0) zoom += (goal - zoom) * Math.min(1, mc.getRenderTickCounter().getLastFrameDuration() * 0.8f);
+        if (Modules.ZOOM.get("Плавно").index() == 0) zoom = Anim.to("zoom", goal, 1, 12);
         else zoom = goal;
         return zoom;
     }
