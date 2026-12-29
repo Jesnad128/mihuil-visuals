@@ -89,8 +89,9 @@ public class MainMenu extends Screen {
 
         for (Button b : buttons) {
             boolean hover = b.enabled && mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h;
-            Ui.round(ctx, b.x, b.y, b.w, b.h, 5, hover ? Ui.alpha(Palette.shade(0.55), 0.92) : Ui.alpha(Palette.shade(0.05), 0.85));
-            Ui.ring(ctx, b.x, b.y, b.w, b.h, 5, 0, 2, Ui.alpha(rgb, hover ? 1 : 0.55));
+            float h = Anim.to("main." + b.x + "." + b.y, hover ? 1 : 0, 0, 14);
+            Ui.round(ctx, b.x, b.y, b.w, b.h, 5, Ui.mix(Ui.alpha(Palette.shade(0.05), 0.85), Ui.alpha(Palette.shade(0.55), 0.92), h));
+            Ui.ring(ctx, b.x, b.y, b.w, b.h, 5, 0, 2, Ui.alpha(rgb, 0.55 + 0.45 * h));
             int color = b.enabled ? 0xFFF0EEF8 : 0xFF77738A;
             if (b.y == 5) { // кнопка аккаунта
                 PlayerSkinDrawer.draw(ctx, client.getSkinProvider().getSkinTextures(client.getGameProfile()), b.x + 5, b.y + 4, 12);

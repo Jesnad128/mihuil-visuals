@@ -184,7 +184,8 @@ final class Modules {
     static final Module FRIENDS = add(UTILITY, "friends", "Друзья", "Friends", color(6));
     static final Module GLOBALS = add(CLIENT, "globals", "Общие", "Globals",
             num("Размер HUD", "HUD size", 1, 0.7, 1.5, 0.05), num("Фон HUD", "HUD background", 0.65, 0.2, 1, 0.05),
-            num("Частицы x", "Particles x", 1, 0.25, 2, 0.25));
+            num("Частицы x", "Particles x", 1, 0.25, 2, 0.25),
+            mode("Плавность", "Smoothness", 0, "Да", "Нет"), num("Скорость анимаций", "Animation speed", 1, 0.5, 2, 0.25));
     static final Module GLASS = add(CLIENT, "glass", "Жидкое стекло", "LiquidGlass",
             num("Прозрачность", "Transparency", 0.45, 0.2, 0.8, 0.05));
 
