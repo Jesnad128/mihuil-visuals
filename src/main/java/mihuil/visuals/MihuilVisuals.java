@@ -30,7 +30,6 @@ public class MihuilVisuals implements ClientModInitializer {
         Waypoints.load();
         Nick.load();
         Features.register();
-        Shots.register();
         Extras.register();
         Media.init();
         Online.check();
